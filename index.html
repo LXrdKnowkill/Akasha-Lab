@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aula: Engenharia de Malware & Blue Team — Akasha Lab</title>
+<meta name="description" content="Aula prática de análise de malware, engenharia reversa e defesa (Blue Team) usando samples de laboratório inofensivos da AkashaCorporation.">
+<style>
+  :root{
+    --bg:#080a10; --bg2:#0d1018; --panel:#111723; --panel2:#0b101a;
+    --ink:#d6e1f0; --muted:#7e8da6; --line:#1c2740;
+    --green:#3ddc84; --cyan:#37d2e0; --amber:#f5b945; --red:#ff4d5e; --crimson:#e11d36; --purple:#b07cff; --blue:#5aa6ff;
+    --mono:"SFMono-Regular",ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+    --shadow:0 8px 30px rgba(0,0,0,.55);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:
+       radial-gradient(1100px 600px at 82% -8%,#3a0c14 0%,transparent 55%),
+       radial-gradient(900px 500px at 10% 0%,#10203a 0%,transparent 60%),var(--bg);
+       color:var(--ink);font-family:var(--sans);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+  a{color:var(--cyan);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code,pre,kbd,.mono{font-family:var(--mono)}
+  h1,h2,h3,h4{line-height:1.25;font-weight:700;letter-spacing:.2px}
+  h2{font-size:1.75rem;margin:.2em 0 .4em}
+  h3{font-size:1.25rem;margin:1.4em 0 .4em;color:#eaf2ff}
+  h4{font-size:1.02rem;margin:1.1em 0 .3em;color:#cfe0f7}
+  p{margin:.6em 0}
+  hr{border:none;border-top:1px solid var(--line);margin:2.2rem 0}
+
+  .wrap{display:grid;grid-template-columns:280px 1fr;max-width:1500px;margin:0 auto;min-height:100vh}
+  nav.side{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;
+       background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);border-right:1px solid var(--line);padding:22px 16px}
+  main{padding:38px 46px 120px;min-width:0;max-width:1080px}
+  @media(max-width:980px){
+    .wrap{grid-template-columns:1fr}
+    nav.side{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+    main{padding:26px 18px 80px}
+  }
+
+  .brand{display:flex;align-items:center;gap:11px;margin-bottom:6px}
+  .brand img{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(225,29,54,.55))}
+  .brand b{font-size:1.02rem;letter-spacing:.5px}
+  .brand small{display:block;color:var(--muted);font-size:.7rem;letter-spacing:2px;text-transform:uppercase}
+  nav.side .seclabel{color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:2px;margin:18px 8px 6px}
+  nav.side ol{list-style:none;margin:0;padding:0}
+  nav.side ol li a{display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-radius:8px;color:var(--muted);font-size:.9rem;border-left:2px solid transparent}
+  nav.side ol li a:hover{background:#0c1626;color:var(--ink);text-decoration:none}
+  nav.side ol li a.active{background:#1a0d12;color:#fff;border-left-color:var(--crimson)}
+  nav.side ol li a .n{font-family:var(--mono);font-size:.72rem;color:var(--crimson);min-width:22px}
+
+  .hero{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;
+        background:linear-gradient(135deg,#150a0e,#0a1020);padding:40px 38px;margin-bottom:30px;box-shadow:var(--shadow)}
+  .hero::before{content:"";position:absolute;inset:0;background-image:
+     linear-gradient(rgba(225,29,54,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(225,29,54,.05) 1px,transparent 1px);
+     background-size:26px 26px;mask:radial-gradient(620px 320px at 78% 10%,#000,transparent)}
+  .hero>*{position:relative}
+  .hero-logo{position:absolute;right:22px;top:50%;transform:translateY(-50%);width:190px;opacity:.92;
+       filter:drop-shadow(0 0 26px rgba(225,29,54,.5));pointer-events:none}
+  @media(max-width:760px){.hero-logo{display:none}}
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.72rem;letter-spacing:2px;
+          text-transform:uppercase;color:var(--crimson);border:1px solid #4a1820;background:#180a0d;padding:5px 12px;border-radius:999px}
+  .hero h1{font-size:2.5rem;margin:16px 0 8px;max-width:680px;background:linear-gradient(90deg,#fff,#ffd0d6 50%,#cdb6ff);
+           -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p.lead{font-size:1.12rem;color:#c3cfe0;max-width:660px}
+  .herometa{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+  .herometa span{font-family:var(--mono);font-size:.78rem;color:var(--muted);border:1px solid var(--line);padding:5px 10px;border-radius:8px;background:#0a121e}
+  .herometa span b{color:var(--cyan);font-weight:600}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .box{border-radius:12px;padding:14px 18px;margin:16px 0;border:1px solid var(--line);background:var(--panel2)}
+  .box .t{font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .box.warn{border-color:#5a3a17;background:linear-gradient(180deg,#1a1206,#120d05)}
+  .box.warn .t{color:var(--amber)}
+  .box.danger{border-color:#5a1f27;background:linear-gradient(180deg,#1a0a0d,#120708)}
+  .box.danger .t{color:var(--red)}
+  .box.tip{border-color:#1f4a3a;background:linear-gradient(180deg,#08160f,#06100b)}
+  .box.tip .t{color:var(--green)}
+  .box.info{border-color:#234062;background:linear-gradient(180deg,#08131f,#060d16)}
+  .box.info .t{color:var(--blue)}
+
+  .attack-def{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0}
+  @media(max-width:680px){.attack-def{grid-template-columns:1fr}}
+  .attack-def>div{padding:14px 18px}
+  .attack-def .atk{background:linear-gradient(180deg,#160a0c,#100708);border-right:1px solid var(--line)}
+  .attack-def .def{background:linear-gradient(180deg,#08140f,#060f0b)}
+  .attack-def .h{font-family:var(--mono);font-size:.74rem;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px}
+  .attack-def .atk .h{color:var(--red)}
+  .attack-def .def .h{color:var(--green)}
+
+  pre{background:#05080e;border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow-x:auto;font-size:.82rem;line-height:1.6;margin:14px 0}
+  pre code{color:#cdd8ec}
+  :not(pre)>code{background:#0c1322;border:1px solid var(--line);padding:1px 6px;border-radius:6px;font-size:.86em;color:#9fe9ff}
+  .tok-c{color:#5f7088;font-style:italic}
+  .tok-k{color:#ff8fa6}
+  .tok-t{color:#7cc6ff}
+  .tok-s{color:#9be08a}
+  .tok-n{color:#f5b945}
+  .tok-f{color:#c7a6ff}
+  .tok-r{color:#ff9d6b}
+  .tok-d{color:#5f7088}
+
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0}
+  .tabs button{font-family:var(--mono);font-size:.8rem;color:var(--muted);background:#0b1322;border:1px solid var(--line);
+       padding:8px 14px;border-radius:9px 9px 0 0;cursor:pointer;border-bottom:none}
+  .tabs button.active{color:#fff;background:#05080e;border-color:var(--line)}
+  .tabs button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .tabpane{display:none;border:1px solid var(--line);border-radius:0 12px 12px 12px;overflow:hidden}
+  .tabpane.active{display:block}
+  .tabpane pre{margin:0;border:none;border-radius:0}
+  .panehdr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;background:#0b1322;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.74rem;color:var(--muted);flex-wrap:wrap}
+  .badge{font-family:var(--mono);font-size:.7rem;padding:2px 8px;border-radius:999px;border:1px solid var(--line)}
+  .badge.hi{color:var(--green);border-color:#1f4a3a;background:#08160f}
+  .badge.mid{color:var(--amber);border-color:#5a3a17;background:#150f06}
+  .badge.lo{color:var(--red);border-color:#5a1f27;background:#150a0c}
+
+  .evgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+  @media(max-width:860px){.evgrid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.evgrid{grid-template-columns:1fr}}
+  .ev{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;transition:.15s;position:relative}
+  .ev:hover{border-color:#5a2330;transform:translateY(-2px)}
+  .ev .id{font-family:var(--mono);font-weight:800;color:var(--crimson);font-size:.82rem}
+  .ev .ti{font-size:.92rem;font-weight:600;margin-top:2px;color:#eaf2ff}
+  .ev .cat{font-family:var(--mono);font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:6px}
+  .ev.open{border-color:var(--crimson);box-shadow:0 0 0 1px rgba(225,29,54,.25)}
+  .ev-detail{grid-column:1/-1;display:none;border:1px solid var(--crimson);border-radius:12px;padding:0;overflow:hidden;background:var(--panel2)}
+  .ev-detail.show{display:block}
+
+  .steps{counter-reset:s;margin:18px 0;padding:0;list-style:none}
+  .steps>li{position:relative;padding:0 0 4px 52px;margin-bottom:18px}
+  .steps>li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:10px;
+       background:#180d12;border:1px solid var(--line);color:var(--crimson);font-family:var(--mono);font-weight:800;display:grid;place-items:center}
+  .steps>li::after{content:"";position:absolute;left:17px;top:38px;bottom:-18px;width:1px;background:var(--line)}
+  .steps>li:last-child::after{display:none}
+
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.88rem}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--cyan);font-size:.74rem;text-transform:uppercase;letter-spacing:1px;font-weight:600}
+  tbody tr:hover{background:#0b1322}
+  td .mono,.mono{font-family:var(--mono)}
+  td code{color:#9fe9ff}
+
+  section{scroll-margin-top:20px;padding-top:8px}
+  .modnum{font-family:var(--mono);color:var(--crimson);font-size:.8rem;letter-spacing:2px}
+
+  /* interactive panels */
+  .lab{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:18px 0;background:var(--panel2)}
+  .lab .dh{padding:12px 16px;background:#0b1322;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  .lab .dh b{font-family:var(--mono);font-size:.82rem}
+  .lab .body{padding:18px 16px}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .btnrow button{font-family:var(--mono);font-size:.8rem;cursor:pointer;border-radius:8px;padding:9px 14px;border:1px solid var(--line);background:#0c1322;color:var(--ink)}
+  .btnrow button:hover{border-color:#5a2330}
+  .btnrow button.s1{border-color:#5a3a17}
+  .btnrow button.s2{border-color:#1f4a3a}
+  .btnrow button.reset{border-color:#3a2540;color:var(--purple)}
+  .vertabs{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:6px}
+  .vertabs button{border:none;border-radius:0;background:#0a121e;padding:7px 16px;font-family:var(--mono);font-size:.78rem;color:var(--muted);cursor:pointer}
+  .vertabs button.on{background:#1a0d12;color:#fff}
+  .hexrow{font-family:var(--mono);font-size:.8rem;display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+  .hexrow .byte{display:inline-flex;flex-direction:column;align-items:center;border:1px solid var(--line);border-radius:6px;padding:4px 5px;min-width:30px;background:#0a121e;transition:.2s}
+  .hexrow .byte .hx{color:var(--muted);font-size:.64rem}
+  .hexrow .byte .ch{font-size:.95rem;color:#eaf2ff}
+  .hexrow .byte.decoy{border-color:var(--amber);background:#160f06}
+  .hexrow .byte.decoy .ch{color:var(--amber)}
+  .hexrow .byte.real{border-color:var(--green);background:#08160f}
+  .hexrow .byte.real .ch{color:var(--green)}
+  .urlout{font-family:var(--mono);font-size:1.05rem;padding:12px 14px;border-radius:10px;border:1px dashed var(--line);background:#05080e;margin-top:10px;word-break:break-all}
+  .urlout.decoy{border-color:var(--amber);color:var(--amber)}
+  .urlout.real{border-color:var(--green);color:var(--green)}
+  .verdict{margin-top:10px;font-size:.9rem;color:var(--muted)}
+
+  .fnv-in{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+  .fnv-in input,.io input,.io textarea{font-family:var(--mono);font-size:.9rem;background:#05080e;border:1px solid var(--line);color:#eaf2ff;padding:9px 12px;border-radius:8px}
+  .fnv-in input{min-width:240px;flex:1}
+  .fnv-in input:focus,.io input:focus,.io textarea:focus{outline:none;border-color:var(--crimson)}
+  .io{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+  .io label{font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+  .io input,.io textarea{width:100%}
+  .io textarea{min-height:70px;resize:vertical;line-height:1.5}
+  .presets{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+  .presets button{font-family:var(--mono);font-size:.74rem;cursor:pointer;border-radius:999px;padding:5px 11px;border:1px solid var(--line);background:#0a121e;color:var(--cyan)}
+  .presets button:hover{border-color:var(--crimson);color:#fff}
+  .fnv-result{font-family:var(--mono);background:#05080e;border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:6px}
+  .fnv-hash{font-size:1.15rem;color:var(--green);word-break:break-all}
+  .fnv-match{margin-top:8px;font-size:.86rem}
+  .fnv-steps{margin-top:12px;font-size:.74rem;color:var(--muted);max-height:230px;overflow-y:auto;border-top:1px solid var(--line);padding-top:10px}
+  .fnv-steps table{margin:0;font-size:.74rem}
+  .fnv-steps td{padding:3px 10px;border-bottom:1px solid #121a2b}
+  .fnv-steps .vh{color:#9fe9ff}
+  .ioout{font-family:var(--mono);font-size:.92rem;background:#05080e;border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:44px;word-break:break-all;white-space:pre-wrap;color:#9be08a}
+  .brutelist{font-family:var(--mono);font-size:.78rem;margin-top:10px;max-height:220px;overflow-y:auto}
+  .brutelist .row{display:flex;gap:10px;padding:4px 8px;border-bottom:1px solid #121a2b}
+  .brutelist .row b{color:var(--amber);min-width:62px}
+  .brutelist .row span{color:#cfe0f7;word-break:break-all}
+  .brutelist .row.top{background:#08160f;border-color:#1f4a3a}
+
+  /* entropy meter */
+  .meter-wrap{margin:10px 0}
+  .meter{position:relative;height:30px;border-radius:8px;border:1px solid var(--line);overflow:hidden;
+     background:linear-gradient(90deg,#1f4a3a 0%,#2f5a2a 38%,#5a4a17 60%,#6a3315 78%,#7a1f2a 100%)}
+  .meter .needle{position:absolute;top:-3px;bottom:-3px;width:3px;background:#fff;box-shadow:0 0 8px #fff;transition:left .3s;left:0}
+  .meter-scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.66rem;color:var(--muted);margin-top:4px}
+  .ent-read{font-family:var(--mono);font-size:1.4rem;margin:6px 0}
+  .ent-verdict{font-size:.92rem;margin-top:4px}
+
+  /* quiz */
+  .quiz .q{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0}
+  .quiz .q .qq{font-weight:600;margin-bottom:8px}
+  .quiz .q .qq .num{font-family:var(--mono);color:var(--crimson);margin-right:8px}
+  .quiz .opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;border:1px solid var(--line);border-radius:9px;background:#0a121e;color:var(--ink);cursor:pointer;font-size:.92rem;transition:.12s}
+  .quiz .opt:hover{border-color:#5a2330}
+  .quiz .opt.correct{border-color:var(--green);background:#08160f;color:#eafff4}
+  .quiz .opt.wrong{border-color:var(--red);background:#150a0c}
+  .quiz .opt.locked{pointer-events:none}
+  .quiz .opt.dim{opacity:.55}
+  .quiz .explain{margin-top:8px;font-size:.88rem;color:var(--muted);border-left:2px solid var(--line);padding-left:12px;display:none}
+  .quiz .explain.show{display:block}
+  .quizbar{position:sticky;top:0;z-index:5;background:#0b1322;border:1px solid var(--line);border-radius:10px;padding:10px 14px;
+     display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:.86rem;margin:10px 0}
+  .quizbar b{color:var(--green)}
+
+  .pill{display:inline-block;font-family:var(--mono);font-size:.72rem;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin:2px 4px 2px 0}
+  .pill.cyan{color:var(--cyan);border-color:#234062}
+
+  .reg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:14px 0}
+  .reg .r{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .reg .r b{font-family:var(--mono);color:#ff9d6b}
+  .reg .r span{display:block;color:var(--muted);font-size:.82rem;margin-top:2px}
+
+  footer{border-top:1px solid var(--line);margin-top:40px;padding-top:24px;color:var(--muted);font-size:.85rem}
+  .toplink{position:fixed;right:22px;bottom:22px;width:44px;height:44px;border-radius:12px;background:#1a0d12;border:1px solid var(--line);
+       display:grid;place-items:center;color:var(--crimson);font-size:1.2rem;opacity:0;transition:.25s;pointer-events:none}
+  .toplink.show{opacity:1;pointer-events:auto}
+  .progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--crimson),var(--amber));z-index:50;width:0}
+  ::selection{background:rgba(225,29,54,.32)}
+  ul.clean{list-style:none;padding-left:0}
+  ul.clean li{padding-left:24px;position:relative;margin:6px 0}
+  ul.clean li::before{content:"▸";position:absolute;left:4px;color:var(--crimson)}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="wrap">
+
+  <!-- ============ SIDEBAR ============ -->
+  <nav class="side">
+    <div class="brand">
+      <img src="Hydra%20Akasha%20(2).png" alt="Akasha Hydra">
+      <div><b>AKASHA · LAB</b><small>Blue Team Academy</small></div>
+    </div>
+    <p style="color:var(--muted);font-size:.8rem;margin:.4rem 8px 0">Análise de malware, engenharia reversa &amp; defesa — do zero ao profissional.</p>
+
+    <div class="seclabel">Fundamentos</div>
+    <ol>
+      <li><a href="#intro"><span class="n">00</span> Boas-vindas &amp; ética</a></li>
+      <li><a href="#mindset"><span class="n">01</span> O mindset do analista</a></li>
+      <li><a href="#alvo"><span class="n">02</span> Anatomia do alvo</a></li>
+      <li><a href="#entropia"><span class="n">03</span> Entropia &amp; packing</a></li>
+      <li><a href="#asm"><span class="n">04</span> Assembly de bolso</a></li>
+      <li><a href="#fnv"><span class="n">05</span> FNV-1a na mão</a></li>
+    </ol>
+    <div class="seclabel">Ofensa → Defesa</div>
+    <ol>
+      <li><a href="#evasao"><span class="n">06</span> As 12 camadas de evasão</a></li>
+      <li><a href="#workflow"><span class="n">07</span> RE na prática</a></li>
+      <li><a href="#decompiler"><span class="n">08</span> Decompilador na real</a></li>
+    </ol>
+    <div class="seclabel">Mão na massa</div>
+    <ol>
+      <li><a href="#lab"><span class="n">09</span> Labs: decoders</a></li>
+      <li><a href="#evolucao"><span class="n">10</span> v6 → v7: corrida armamentista</a></li>
+      <li><a href="#blueteam"><span class="n">11</span> Detecção &amp; defesa</a></li>
+      <li><a href="#quiz"><span class="n">12</span> Quiz final</a></li>
+      <li><a href="#carreira"><span class="n">13</span> Carreira &amp; estudo</a></li>
+      <li><a href="#glossario"><span class="n">14</span> Glossário</a></li>
+    </ol>
+  </nav>
+
+  <!-- ============ MAIN ============ -->
+  <main>
+
+    <!-- HERO -->
+    <header class="hero" id="top">
+      <img class="hero-logo" src="Hydra%20Akasha%20(2).png" alt="Akasha Hydra">
+      <span class="kicker">● Defensive Security · Reverse Engineering 101</span>
+      <h1>Como um malware se esconde — e como você o desmonta</h1>
+      <p class="lead">Uma aula prática de <b>Blue Team</b>. Pegamos samples de laboratório <b>100% inofensivos</b> da AkashaCorporation, abrimos camada por camada as técnicas que o malware real usa, e aprendemos a <b>detectar</b>, <b>analisar</b> e <b>defender</b> — com engenharia reversa de verdade.</p>
+      <div class="herometa">
+        <span>Samples: <b>HexCore Defeat v6 &amp; v7</b></span>
+        <span>Formato: <b>PE / x64</b></span>
+        <span>Camadas: <b>9 → 12</b></span>
+        <span>Comportamento: <b>abre um link no browser</b></span>
+      </div>
+    </header>
+
+    <!-- 00 INTRO -->
+    <section id="intro">
+      <span class="modnum">MÓDULO 00</span>
+      <h2>Boas-vindas &amp; o contrato de ética</h2>
+      <p>Esta aula ensina a <b>defender</b>. Para defender é preciso entender como o atacante pensa — então vamos dissecar técnicas ofensivas reais. A diferença entre um profissional e um criminoso não é o conhecimento: é o <b>consentimento</b> e a <b>intenção</b>.</p>
+
+      <div class="box danger">
+        <div class="t">⚠ Regras inegociáveis do laboratório</div>
+        <ul class="clean">
+          <li>Os samples desta aula (<span class="mono">HexCore Defeat v6/v7</span>) são <b>artefatos de teste inofensivos</b>: sem persistência, sem payload, sem rede além de abrir um link no navegador padrão. Foram escritos como <b>desafios de RE</b> para validar a ferramenta HexCore — não são armas.</li>
+          <li>Analise malware <b>real</b> apenas em ambiente isolado: VM sem rede (ou rede simulada), snapshots, host separado. Nunca no seu PC de trabalho.</li>
+          <li>Só faça engenharia reversa de binários que você tem <b>direito legal</b> de analisar (seus, de laboratório, de CTF, ou com autorização explícita).</li>
+          <li>Conhecimento ofensivo aqui existe para construir <b>detecção e defesa</b>. É isso que separa o Blue Team.</li>
+        </ul>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h4 style="margin-top:0">Para quem é esta aula</h4>
+          <p style="color:var(--muted)">Pra quem quer entrar em segurança e não sabe por onde começar: estudantes, devs curiosos, analistas de SOC iniciantes, gente de TI migrando pra cyber.</p>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0">O que você vai sair sabendo</h4>
+          <p style="color:var(--muted)">Ler assembly o suficiente pra sobreviver, calcular um hash FNV-1a na mão, medir entropia, identificar técnicas anti-análise, ler decompilação com ceticismo, escrever uma regra YARA e extrair IOCs sem cair em armadilhas.</p>
+        </div>
+      </div>
+
+      <div class="box info">
+        <div class="t">🧭 Como navegar</div>
+        <p style="margin:0">A aula é progressiva. Cada técnica ofensiva vem sempre com o seu par defensivo (caixas <span style="color:var(--red)">vermelha = atacante</span> / <span style="color:var(--green)">verde = defensor</span>). Os módulos <b>03, 05 e 09</b> têm laboratórios que rodam no próprio navegador, e o <b>12</b> fecha com um quiz interativo — mexa em todos.</p>
+      </div>
+    </section>
+
+    <hr>
+
+    <!-- 01 MINDSET -->
+    <section id="mindset">
+      <span class="modnum">MÓDULO 01</span>
+      <h2>O mindset do analista de malware</h2>
+      <p>Antes de ferramenta, vem método. Todo malware, por mais ofuscado que seja, precisa em algum momento <b>fazer algo observável</b>: tocar o disco, a rede, o registro, a memória, ou chamar uma API do sistema. Esse é o seu calcanhar de Aquiles. A ofuscação esconde o <i>como</i>, mas nunca elimina o <i>o quê</i>.</p>
+
+      <h3>As três lentes da análise</h3>
+      <div class="evgrid" style="grid-template-columns:repeat(3,1fr)">
+        <div class="card"><div class="ev id">ESTÁTICA</div><p style="color:var(--muted);font-size:.9rem;margin:.4em 0 0">Examinar o binário <b>sem executá-lo</b>: tipo de arquivo, hashes, entropia, strings, imports, disassembly, decompilação. Seguro e rápido. É onde começamos sempre.</p></div>
+        <div class="card"><div class="ev id" style="color:var(--cyan)">DINÂMICA</div><p style="color:var(--muted);font-size:.9rem;margin:.4em 0 0">Executar de forma controlada (sandbox, emulador, debugger) e <b>observar o comportamento</b>: chamadas de API, tráfego, arquivos criados. Vê o que a estática esconde.</p></div>
+        <div class="card"><div class="ev id" style="color:var(--purple)">BEHAVIORAL</div><p style="color:var(--muted);font-size:.9rem;margin:.4em 0 0">Abstrair em <b>táticas e técnicas</b> (ex.: MITRE ATT&amp;CK). Menos "qual byte" e mais "qual intenção" — é a ponte para detecção em escala.</p></div>
+      </div>
+
+      <div class="box tip">
+        <div class="t">💡 Princípio do "comportamento observável"</div>
+        <p style="margin:0">Nossos samples têm <b>um único</b> comportamento observável: <span class="mono">ShellExecuteW(open, &lt;url&gt;)</span>. Todo o resto — 9 a 12 camadas — existe só para <b>esconder essa única linha</b> de você. Aprender a cortar o ruído e chegar nela é a habilidade central do RE.</p>
+      </div>
+    </section>
+
+    <hr>
+
+    <!-- 02 ALVO -->
+    <section id="alvo">
+      <span class="modnum">MÓDULO 02</span>
+      <h2>Anatomia do alvo</h2>
+      <p>Vamos conhecer o paciente. A primeira coisa que qualquer analista faz é a <b>triagem</b>: identificar o que é o arquivo, sem ainda entender o que ele faz.</p>
+
+      <div class="panehdr" style="border-radius:10px;border:1px solid var(--line);margin:14px 0">
+        <span>$ hexcore.filetype.detect "Malware HexCore Defeat v7.exe"</span>
+        <span class="badge hi">ok · 14 ms</span>
+      </div>
+<pre><code><span class="tok-d">{</span>
+  <span class="tok-t">"fileName"</span>: <span class="tok-s">"Malware HexCore Defeat v7.exe"</span>,
+  <span class="tok-t">"fileSize"</span>: <span class="tok-n">6656</span>,
+  <span class="tok-t">"magicBytesHex"</span>: <span class="tok-s">"4D 5A 90 00 03 00 00 00 ..."</span>,   <span class="tok-c">// "MZ" = assinatura PE</span>
+  <span class="tok-t">"matches"</span>: [ <span class="tok-d">{</span> <span class="tok-t">"name"</span>: <span class="tok-s">"Windows Executable"</span>, <span class="tok-t">"category"</span>: <span class="tok-s">"Executable"</span> <span class="tok-d">}</span> ]
+<span class="tok-d">}</span></code></pre>
+
+      <p>Os dois primeiros bytes <span class="mono">4D 5A</span> ("MZ", iniciais de Mark Zbikowski) confirmam: é um <b>executável PE do Windows</b>. 6,6 KB é minúsculo — sinal de binário "mão escrita", sem runtime C inchado. Já é um indício: malware enxuto costuma ter <b>entry point customizado</b>, e é exatamente o caso aqui.</p>
+
+      <h3>O que ele realmente faz (o "gabarito")</h3>
+      <p>Como temos o código-fonte do laboratório, podemos espiar a verdade que o analista teria que <i>descobrir</i>. O comportamento inteiro cabe numa frase: resolve <span class="mono">ShellExecuteW</span> dinamicamente e abre uma URL no navegador. Fim.</p>
+<pre><code><span class="tok-c">// entry point customizado: hc_entry()</span>
+<span class="tok-k">extern</span> <span class="tok-s">"C"</span> <span class="tok-k">void</span> __cdecl <span class="tok-f">hc_entry</span>() {
+    g_integrity_baseline = <span class="tok-f">sv_fnv32</span>(...);   <span class="tok-c">// E10: baseline de integridade do .text</span>
+    <span class="tok-f">QueryPerformanceCounter</span>(&amp;g_qpc_load);    <span class="tok-c">// E11: marca de tempo anti-emulador</span>
+
+    <span class="tok-k">if</span> (<span class="tok-f">sv_honey</span>()) <span class="tok-f">ExitProcess</span>(<span class="tok-n">0</span>);          <span class="tok-c">// anti-debug: sai calado se detectar análise</span>
+
+    <span class="tok-c">// resolve LoadLibraryA e ShellExecuteW POR HASH (sem nomes em texto)...</span>
+    <span class="tok-f">sv_url_partial</span>(byte_buf);                <span class="tok-c">// E12 fase 1 -> URL ISCA (decoy)</span>
+    <span class="tok-f">sv_url_finalize</span>(byte_buf, url, <span class="tok-n">64</span>);     <span class="tok-c">// E12 fase 2 -> URL REAL</span>
+    <span class="tok-f">pShellExec</span>(nullptr, L<span class="tok-s">"open"</span>, url, ...);  <span class="tok-c">// O ÚNICO comportamento observável</span>
+    <span class="tok-f">ExitProcess</span>(<span class="tok-n">0</span>);
+}</code></pre>
+
+      <div class="box warn">
+        <div class="t">🎯 O desafio do analista</div>
+        <p style="margin:0">Na vida real você <b>não tem</b> o fonte. Você só tem esses 6.656 bytes. Cada camada foi projetada pra te empurrar para a conclusão <b>errada</b> ou te fazer desistir. O resto da aula é sobre vencer cada uma delas — começando pela primeira pergunta de toda triagem: "esse arquivo está empacotado?"</p>
+      </div>
+    </section>
+
+    <hr>
+
+    <!-- 03 ENTROPIA -->
+    <section id="entropia">
+      <span class="modnum">MÓDULO 03</span>
+      <h2>Entropia &amp; packing</h2>
+      <p>Antes de gastar tempo abrindo o disassembly, o analista faz uma pergunta de 1 segundo: <b>"os bytes desse arquivo parecem aleatórios?"</b>. Se sim, ele provavelmente está <b>cifrado ou comprimido</b> — e disassembly não vai te mostrar nada útil até você desempacotar. A ferramenta dessa pergunta é a <b>entropia</b>.</p>
+
+      <h3>O que é entropia (de Shannon)</h3>
+      <p>Entropia mede a <b>imprevisibilidade</b> dos bytes, numa escala de <b>0 a 8</b> (bits por byte). Quanto mais perto de 8, mais "aleatório" e imprevisível. A intuição:</p>
+      <ul class="clean">
+        <li><b>Baixa (0–4.5):</b> muita repetição/estrutura. Texto, tabelas, padding. Previsível.</li>
+        <li><b>Média (4.5–6.5):</b> <b>código executável</b> típico — instruções têm padrões, mas variam.</li>
+        <li><b>Alta (6.5–7.2):</b> dados comprimidos ou misturados.</li>
+        <li><b>Muito alta (&gt;7.2):</b> quase aleatório → provável <b>cifrado ou packed</b>. Bandeira vermelha.</li>
+      </ul>
+
+      <h3>🌡 Medidor interativo — sinta a entropia</h3>
+      <p>Digite algo (ou use os atalhos) e veja a entropia subir. Repare como texto repetido fica perto de 0 e dados aleatórios encostam em 8 — o mesmo sinal que denuncia um malware empacotado.</p>
+
+      <div class="lab">
+        <div class="dh"><b>🌡 shannon_entropy( bytes )</b><span class="mono" style="color:var(--muted);font-size:.74rem">0 = previsível · 8 = aleatório</span></div>
+        <div class="body">
+          <div class="io">
+            <label>texto de entrada:</label>
+            <textarea id="entInput" spellcheck="false">aaaaaaaaaaaaaaaaaaaaaaaaaaaa</textarea>
+          </div>
+          <div class="presets">
+            <button onclick="entPreset('rep')">texto repetido (AAAA...)</button>
+            <button onclick="entPreset('txt')">frase normal</button>
+            <button onclick="entPreset('code')">código/símbolos</button>
+            <button onclick="entRandom()">⚡ dados aleatórios (simula packing)</button>
+          </div>
+          <div class="meter-wrap">
+            <div class="meter"><div class="needle" id="entNeedle"></div></div>
+            <div class="meter-scale"><span>0</span><span>2</span><span>4</span><span>6</span><span>7.2</span><span>8</span></div>
+          </div>
+          <div class="ent-read" id="entRead">—</div>
+          <div class="ent-verdict" id="entVerdict"></div>
+        </div>
+      </div>
+
+      <h3>Packing: o que é e por que o atacante usa</h3>
+      <p><b>Packing</b> é comprimir e/ou cifrar o malware e embutir um pequeno "stub" que o <b>desempacota na memória</b> em runtime, pouco antes de executar. O arquivo no disco vira um blob aleatório — antivírus e análise estática não enxergam o código real.</p>
+      <div class="attack-def">
+        <div class="atk">
+          <div class="h">⚔ O que o packing esconde</div>
+          <p style="margin:.2em 0;font-size:.92rem">Strings, APIs, lógica — tudo fica cifrado no disco. A IAT some, as seções viram nomes estranhos (<span class="mono">UPX0</span>, <span class="mono">.packed</span>), e a entropia dispara pra perto de 8. O AV baseado em assinatura estática fica cego.</p>
+        </div>
+        <div class="def">
+          <div class="h">🛡 Como o defensor reage</div>
+          <p style="margin:.2em 0;font-size:.92rem">Entropia alta + IAT minúscula + seção executável <b>gravável</b> = candidato a packed. A resposta é <b>dinâmica</b>: deixa o stub desempacotar e <b>dumpa a memória</b> quando o código real aparece. Packers conhecidos (UPX) têm unpacker próprio.</p>
+        </div>
+      </div>
+
+      <div class="box warn">
+        <div class="t">⚖️ A nuance que separa o amador do profissional</div>
+        <p style="margin:.2em 0"><b>Entropia é uma pista, não um veredito.</b> Dois erros comuns:</p>
+        <ul class="clean" style="margin:.2em 0">
+          <li><b>"Entropia baixa = seguro"</b> — FALSO. Nossos samples <span class="mono">HexCore Defeat</span> têm entropia <b>normal</b> (não são packed) e mesmo assim escondem tudo via hash de API e XOR. Eles provam que dá pra evadir <b>sem</b> entropia alta.</li>
+          <li><b>"Entropia alta = malicioso"</b> — FALSO. Instaladores legítimos, vídeos, .zip e DRM também têm entropia alta. Compressão não é crime.</li>
+        </ul>
+        <p style="margin:.2em 0">Use a entropia pra <b>priorizar</b> o que investigar — nunca como decisão final.</p>
+      </div>
+    </section>
+
+    <hr>
+
+    <!-- 04 ASM -->
+    <section id="asm">
+      <span class="modnum">MÓDULO 04</span>
+      <h2>Assembly de bolso (x86-64)</h2>
+      <p>Você não precisa ser um mestre de assembly para analisar malware — mas precisa <b>ler</b>. Pensa no asm como o "idioma nativo" do processador: poucas palavras, repetidas o tempo todo. Vamos no essencial pra você decifrar 90% do que aparece.</p>
+
+      <h3>Registradores — as "variáveis" da CPU</h3>
+      <p>Registradores são gavetas super-rápidas dentro do processador. Em x64 eles têm 64 bits e nomes que começam com <span class="mono">r</span> (<span class="mono">rax</span>, <span class="mono">rbx</span>...). Os mais importantes:</p>
+      <div class="reg">
+        <div class="r"><b>rax</b><span>Acumulador. Guarda o <b>retorno</b> de funções e resultados de contas.</span></div>
+        <div class="r"><b>rcx rdx r8 r9</b><span>Os <b>4 primeiros argumentos</b> de função no Windows x64 (nesta ordem).</span></div>
+        <div class="r"><b>rsp</b><span>Stack Pointer — topo da <b>pilha</b>. Onde ficam variáveis locais e endereços de retorno.</span></div>
+        <div class="r"><b>rbp</b><span>Base Pointer — "âncora" do quadro de pilha da função atual.</span></div>
+        <div class="r"><b>rip</b><span>Instruction Pointer — endereço da <b>próxima instrução</b>. É o "você está aqui".</span></div>
+        <div class="r"><b>rsi rdi</b><span>Índices de origem/destino. Muito usados em loops sobre strings/buffers.</span></div>
+        <div class="r"><b>gs / fs</b><span>Registradores de segmento. <span class="mono">gs:[0x60]</span> em x64 aponta pro <b>PEB</b> — guarde isso!</span></div>
+      </div>
+      <p style="color:var(--muted);font-size:.88rem">Os mesmos registradores têm "apelidos" pra pedaços menores: <span class="mono">rax</span> (64 bits) → <span class="mono">eax</span> (32) → <span class="mono">ax</span> (16) → <span class="mono">al</span> (8). Quando você vê <span class="mono">eax</span>, é só a metade de baixo do <span class="mono">rax</span>.</p>
+
+      <h3>Instruções que você vai ver toda hora</h3>
+      <table>
+        <thead><tr><th>Instrução</th><th>O que faz</th><th>Por que importa pro analista</th></tr></thead>
+        <tbody>
+          <tr><td><code>mov dst, src</code></td><td>Copia <span class="mono">src</span> para <span class="mono">dst</span>.</td><td>A instrução mais comum. <span class="mono">mov rax, gs:[60h]</span> = "pega o PEB".</td></tr>
+          <tr><td><code>lea dst, [expr]</code></td><td>Calcula um <b>endereço</b> e guarda (não acessa memória).</td><td>Usada pra ponteiros e contas de offset disfarçadas.</td></tr>
+          <tr><td><code>xor a, b</code></td><td>OU-exclusivo bit a bit.</td><td><span class="mono">xor rax, rax</span> zera o registrador. Também é o coração de <b>cifragem XOR</b> (lembre da URL!).</td></tr>
+          <tr><td><code>add / sub</code></td><td>Soma / subtrai.</td><td>Aritmética de offsets — é como o malware esconde literais (E3).</td></tr>
+          <tr><td><code>imul a, b</code></td><td>Multiplica.</td><td>O <span class="mono">imul</span> pelo número <span class="mono">0x100000001B3</span> denuncia um laço <b>FNV-1a</b>.</td></tr>
+          <tr><td><code>cmp a, b</code> / <code>test a, b</code></td><td>Compara (subtrai/AND e seta flags), sem guardar.</td><td>Sempre vem antes de um salto condicional. É a "pergunta".</td></tr>
+          <tr><td><code>je / jne / jg / jl</code></td><td>Salta <b>se</b> igual / diferente / maior / menor.</td><td>É o <span class="mono">if</span> do assembly. Define o fluxo (CFG).</td></tr>
+          <tr><td><code>jmp alvo</code></td><td>Salto incondicional.</td><td>Loops e desvios. Em malware, também ofuscação de fluxo.</td></tr>
+          <tr><td><code>call f</code> / <code>ret</code></td><td>Chama função / retorna.</td><td>Onde a ação acontece. <b>Ponha breakpoint no <span class="mono">call</span> da API!</b></td></tr>
+          <tr><td><code>push / pop</code></td><td>Empilha / desempilha na pilha.</td><td>Salva registradores e passa dados. Sobe/desce o <span class="mono">rsp</span>.</td></tr>
+          <tr><td><code>movzx</code></td><td>Copia um valor menor e preenche o resto com zero.</td><td>Típico ao ler <b>1 byte</b> (um caractere) pra um registrador grande.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>A convenção de chamada (Windows x64)</h3>
+      <p>Quando o malware chama <span class="mono">ShellExecuteW(hwnd, "open", url, ...)</span>, os argumentos não vão "por nome" — vão em registradores numa ordem fixa. Saber isso te deixa ler qualquer chamada:</p>
+<pre><code><span class="tok-r">rcx</span> = 1º argumento   <span class="tok-c">// hwnd  (nullptr)</span>
+<span class="tok-r">rdx</span> = 2º argumento   <span class="tok-c">// verbo ("open")</span>
+<span class="tok-r">r8</span>  = 3º argumento   <span class="tok-c">// arquivo/URL  &lt;-- O IOC DE VERDADE ESTÁ AQUI</span>
+<span class="tok-r">r9</span>  = 4º argumento
+<span class="tok-c">// 5º+ argumentos vão pela pilha (rsp+...)</span>
+<span class="tok-r">rax</span> = valor de retorno</code></pre>
+
+      <h3>Lendo asm de verdade — o PEB walk + FNV (anotado)</h3>
+      <p>Eis o padrão central dos nossos samples, comentado linha a linha. Não decore — entenda o <b>formato</b>:</p>
+<pre><code><span class="tok-c">; --- sv0(): pega o ponteiro do PEB ---</span>
+<span class="tok-k">mov</span>     <span class="tok-r">rax</span>, <span class="tok-r">gs</span>:[<span class="tok-n">60h</span>]            <span class="tok-c">; rax = PEB   (em x86 seria fs:[30h])</span>
+<span class="tok-k">test</span>    <span class="tok-r">rax</span>, <span class="tok-r">rax</span>               <span class="tok-c">; PEB é nulo?</span>
+<span class="tok-k">je</span>      bail                     <span class="tok-c">; se sim, aborta calado</span>
+
+<span class="tok-c">; --- laço de hash FNV-1a sobre o nome de uma DLL ---</span>
+<span class="tok-k">mov</span>     <span class="tok-r">rcx</span>, <span class="tok-n">0CBF29CE484222325h</span>   <span class="tok-c">; h = "offset basis" do FNV-1a</span>
+<span class="tok-k">mov</span>     <span class="tok-r">r8</span>,  <span class="tok-n">100000001B3h</span>          <span class="tok-c">; prime do FNV-1a</span>
+next_char:
+<span class="tok-k">movzx</span>   <span class="tok-r">eax</span>, <span class="tok-k">byte</span> [<span class="tok-r">rsi</span>]         <span class="tok-c">; eax = próximo caractere do nome</span>
+<span class="tok-k">test</span>    <span class="tok-r">al</span>, <span class="tok-r">al</span>
+<span class="tok-k">je</span>      done                     <span class="tok-c">; fim da string (\0) -> termina</span>
+<span class="tok-k">xor</span>     <span class="tok-r">rcx</span>, <span class="tok-r">rax</span>                <span class="tok-c">; h = h XOR byte</span>
+<span class="tok-k">imul</span>    <span class="tok-r">rcx</span>, <span class="tok-r">r8</span>                 <span class="tok-c">; h = h * prime</span>
+<span class="tok-k">inc</span>     <span class="tok-r">rsi</span>                      <span class="tok-c">; avança pro próximo byte</span>
+<span class="tok-k">jmp</span>     next_char
+done:
+<span class="tok-k">mov</span>     <span class="tok-r">rdx</span>, <span class="tok-n">0E14B18A7ACF9C443h</span>   <span class="tok-c">; hash alvo = FNV("kernel32.dll")</span>
+<span class="tok-k">cmp</span>     <span class="tok-r">rcx</span>, <span class="tok-r">rdx</span>                <span class="tok-c">; o hash bateu?</span>
+<span class="tok-k">je</span>      found                    <span class="tok-c">; achamos o kernel32 na memória!</span></code></pre>
+
+      <div class="box tip">
+        <div class="t">🔑 Reconhecimento de padrão = superpoder do analista</div>
+        <p style="margin:0">Quando você vê <span class="mono">mov ...0CBF29CE4...</span> + <span class="mono">imul</span> dentro de um laço, seu cérebro já deve gritar <b>"FNV-1a! resolução de API por hash!"</b>. Metade da engenharia reversa é decorar esses padrões. No próximo módulo você vai <b>calcular esse hash você mesmo</b> e confirmar que <span class="mono">0xE14B...443</span> é mesmo o <span class="mono">kernel32.dll</span>.</p>
+      </div>
+    </section>
+
+    <hr>
+
+    <!-- 05 FNV -->
+    <section id="fnv">
+      <span class="modnum">MÓDULO 05</span>
+      <h2>FNV-1a na mão: desmontando a resolução por hash</h2>
+      <p>A camada E1 — "API por hash" — é a espinha dorsal dos dois samples e de muito malware real. Pra derrotá-la, você precisa entender o truque. E ele é mais simples do que parece.</p>
+
+      <h3>O problema do atacante</h3>
+      <p>Se o malware escrever <span class="mono">"ShellExecuteW"</span> em texto no binário, qualquer um roda <code>strings</code> e descobre o que ele faz. A solução do atacante: <b>nunca</b> guardar o nome. Em vez disso, ele guarda só um <b>número</b> — o hash do nome — e, em runtime, percorre as APIs do sistema calculando o hash de cada uma até achar a que bate.</p>
+
+      <h3>O algoritmo FNV-1a (cabe em 3 linhas)</h3>
+      <p>FNV-1a (Fowler–Noll–Vo) é uma função de hash <b>rápida e determinística</b>. Mesma entrada → sempre o mesmo número. Ela funciona assim:</p>
+<pre><code><span class="tok-t">hash</span> = <span class="tok-n">0xCBF29CE484222325</span>            <span class="tok-c">// valor inicial ("offset basis")</span>
+<span class="tok-k">para cada</span> byte <span class="tok-k">do</span> texto:
+    hash = hash <span class="tok-k">XOR</span> byte             <span class="tok-c">// 1) mistura o byte</span>
+    hash = hash <span class="tok-k">×</span> <span class="tok-n">0x100000001B3</span>      <span class="tok-c">// 2) espalha (multiplica pelo "prime")</span>
+                                       <span class="tok-c">// (mantendo só 64 bits)</span></code></pre>
+      <p>Só isso. XOR, multiplica, repete. O "1a" significa que o XOR vem <b>antes</b> da multiplicação. É exatamente o laço que você viu no assembly do módulo anterior.</p>
+
+      <h3>🧮 Calculadora interativa — confirme você mesmo</h3>
+      <p>Digite um nome de API ou DLL e veja o hash ser calculado <b>byte a byte</b>, ao vivo. Use os presets pra ver os hashes que estão <b>de verdade dentro do binário</b> aparecerem na sua frente.</p>
+
+      <div class="lab">
+        <div class="dh"><b>🧮 fnv1a-64( texto )</b><span class="mono" style="color:var(--muted);font-size:.74rem">BigInt · 64 bits</span></div>
+        <div class="body">
+          <div class="fnv-in">
+            <input id="fnvInput" type="text" value="kernel32.dll" spellcheck="false" autocomplete="off" placeholder="digite aqui... ex: ShellExecuteW">
+          </div>
+          <div class="presets">
+            <button onclick="setFnv('kernel32.dll')">kernel32.dll</button>
+            <button onclick="setFnv('shell32.dll')">shell32.dll</button>
+            <button onclick="setFnv('LoadLibraryA')">LoadLibraryA</button>
+            <button onclick="setFnv('ShellExecuteW')">ShellExecuteW</button>
+            <button onclick="setFnv('ida64.exe')">ida64.exe</button>
+            <button onclick="setFnv('x64dbg.exe')">x64dbg.exe</button>
+          </div>
+          <div class="fnv-result">
+            <div style="color:var(--muted);font-size:.74rem;margin-bottom:4px">FNV-1a 64-bit =</div>
+            <div class="fnv-hash" id="fnvHash">—</div>
+            <div class="fnv-match" id="fnvMatch"></div>
+            <div class="fnv-steps" id="fnvSteps"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="attack-def">
+        <div class="atk">
+          <div class="h">⚔ O que o atacante ganhou</div>
+          <p style="margin:.2em 0;font-size:.92rem">Rodar <code>strings</code> no binário não revela <b>nenhum</b> nome de API. A análise estática ingênua trava. Pior: as próprias constantes do FNV (E2) são partidas em XOR pra que nem <span class="mono">0xCBF29CE4...</span> apareça inteiro no arquivo.</p>
+        </div>
+        <div class="def">
+          <div class="h">🛡 Como o defensor reverte</div>
+          <p style="margin:.2em 0;font-size:.92rem">Reconheça o <b>padrão</b> (laço XOR+imul). Depois, gere os hashes de uma <b>lista de APIs suspeitas conhecidas</b> e compare com os números no binário — exatamente o que a calculadora acima faz. Ferramentas como <span class="mono">capa</span> e scripts de IDA já trazem dicionários FNV prontos.</p>
+        </div>
+      </div>
+
+      <div class="box info">
+        <div class="t">📌 A virada de chave</div>
+        <p style="margin:0">Veja como digitar <span class="mono">kernel32.dll</span> produz <span class="mono">0xE14B18A7ACF9C443</span> — <b>o mesmo número</b> que aparecia como condição de <span class="mono">cmp</span> no disassembly. Você acabou de "quebrar" a camada E1 com uma conta de XOR e multiplicação. Ofuscação não é mágica; é matemática que você também sabe fazer.</p>
+      </div>
+    </section>
+
+    <hr>
+
+    <!-- 06 EVASÃO -->
+    <section id="evasao">
+      <span class="modnum">MÓDULO 06</span>
+      <h2>As 12 camadas de evasão</h2>
+      <p>Aqui está o coração da engenharia de malware moderna. Clique em cada camada para ver <b>o que o atacante faz</b>, <b>por que funciona</b> e <b>como o defensor reverte</b>. Estão agrupadas por objetivo.</p>
+
+      <h3>🔒 Anti-análise estática (esconder o "o quê")</h3>
+      <div class="evgrid" id="evgrid-static"></div>
+
+      <h3>🐛 Anti-debug &amp; anti-VM (atrapalhar a análise dinâmica)</h3>
+      <div class="evgrid" id="evgrid-dynamic"></div>
+
+      <h3>🪤 Anti-emulador &amp; engano cognitivo (enganar a ferramenta E o humano)</h3>
+      <div class="evgrid" id="evgrid-trick"></div>
+
+      <div class="box info">
+        <div class="t">📌 A grande lição do Módulo 06</div>
+        <p style="margin:0">Repare no padrão: <b>nenhuma</b> dessas técnicas impede o malware de funcionar — todas apenas elevam o <b>custo</b> de análise. Defesa é economia: seu trabalho é derrubar esse custo (com automação, hardware breakpoints, sandbox correta) até a análise voltar a ser barata.</p>
+      </div>
+    </section>
+
+    <hr>
+
+    <!-- 07 WORKFLOW -->
+    <section id="workflow">
+      <span class="modnum">MÓDULO 07</span>
+      <h2>Engenharia reversa na prática</h2>
+      <p>Teoria chega. Vamos montar o <b>pipeline</b> que um analista roda de fato. A ideia é ir do mais barato e seguro (estática pura) para o mais caro (decompilação), parando assim que a resposta aparece.</p>
+
+      <ol class="steps">
+        <li>
+          <h4 style="margin-top:0">Triagem — "o que é isso?"</h4>
+          <p style="color:var(--muted)">Tipo de arquivo, hashes (MD5/SHA256 pra buscar em threat intel), e <b>entropia</b> (Módulo 03). Entropia alta (&gt; 7.2) grita "packed/cifrado".</p>
+<pre><code><span class="tok-f">hexcore.filetype.detect</span>   <span class="tok-c">// é PE? ELF? script?</span>
+<span class="tok-f">hexcore.hashcalc.calculate</span> <span class="tok-c">// impressão digital -> threat intel</span>
+<span class="tok-f">hexcore.entropy.analyze</span>    <span class="tok-c">// está empacotado/cifrado?</span></code></pre>
+        </li>
+        <li>
+          <h4 style="margin-top:0">Strings &amp; imports — "o que ele toca?"</h4>
+          <p style="color:var(--muted)">Strings revelam URLs, caminhos, mensagens. A IAT revela quais APIs ele usa. <b>Aqui o sample te frustra de propósito</b> (E1/E7): IAT quase vazia, zero strings de URL — porque tudo é resolvido por hash e decodificado em runtime.</p>
+<pre><code><span class="tok-f">hexcore.strings.extractAdvanced</span>  <span class="tok-c">// + deofusca XOR, stack strings</span>
+<span class="tok-f">hexcore.disasm.analyzePEHeadless</span> <span class="tok-c">// imports tipados, seções, indicadores</span></code></pre>
+        </li>
+        <li>
+          <h4 style="margin-top:0">Disassembly &amp; CFG — "qual o fluxo?"</h4>
+          <p style="color:var(--muted)">Descobrir funções, montar o grafo de fluxo (CFG), achar cross-references. Aqui você vê o <span class="mono">gs:[0x60]</span> (PEB) e os laços FNV-1a que aprendeu a ler.</p>
+<pre><code><span class="tok-f">hexcore.disasm.analyzeAll</span>  args: <span class="tok-d">{</span> filterJunk: <span class="tok-k">true</span>, detectVM: <span class="tok-k">true</span> <span class="tok-d">}</span></code></pre>
+        </li>
+        <li>
+          <h4 style="margin-top:0">Lift → IR → Decompilação — "o que isso quer dizer?"</h4>
+          <p style="color:var(--muted)">Elevar (lift) o assembly para uma representação intermediária (LLVM IR) e decompilar para pseudo-C legível. É o passo mais caro e o mais sujeito a erro — veremos no Módulo 08 por que nenhum decompilador é perfeito.</p>
+<pre><code><span class="tok-f">hexcore.disasm.liftToIR</span>       <span class="tok-c">// asm -> LLVM IR (motor Remill)</span>
+<span class="tok-f">hexcore.helix.decompileIR</span>     <span class="tok-c">// IR -> pseudo-C (pipeline MLIR Helix)</span></code></pre>
+        </li>
+        <li>
+          <h4 style="margin-top:0">Dinâmica controlada — "prove o que ele faz"</h4>
+          <p style="color:var(--muted)">Emular ou debugar para confirmar a hipótese. Aqui você captura a URL <b>real</b> sendo passada ao <span class="mono">ShellExecuteW</span> — derrubando de uma vez a isca do E12.</p>
+<pre><code><span class="tok-f">hexcore.debug.emulateFullHeadless</span>  args: <span class="tok-d">{</span> arch: <span class="tok-s">"x64"</span>, collectSideChannels: <span class="tok-k">true</span> <span class="tok-d">}</span></code></pre>
+        </li>
+      </ol>
+
+      <div class="box info">
+        <div class="t">⚙️ Automação = defesa barata</div>
+        <p style="margin:0">Esse pipeline inteiro vira um arquivo <span class="mono">.hexcore_job.json</span> que roda sozinho (16 passos, 0 erros, ~2,5 min no nosso run). A lição transferível: <b>analista bom automatiza a triagem</b> e reserva o cérebro pra parte que exige julgamento. Um SOC que faz triagem 100% manual não escala.</p>
+      </div>
+    </section>
+
+    <hr>
+
+    <!-- 08 DECOMPILER -->
+    <section id="decompiler">
+      <span class="modnum">MÓDULO 08</span>
+      <h2>Decompilador na real: HexCore × HexRays</h2>
+      <p>Uma das lições mais importantes — e mais honestas — da aula: <b>decompilação não é mágica.</b> É uma <i>reconstrução aproximada</i> a partir de informação perdida na compilação. Dois decompiladores olhando o mesmo binário podem chegar a resultados bem diferentes. Vamos comparar o <b>HexRays</b> (IDA Pro — padrão da indústria, comercial) com o <b>HexCore</b> (motor open-source em desenvolvimento, usado neste lab).</p>
+
+      <h3>Caso A — <span class="mono">sub_140001190</span>: walk de módulos por hash</h3>
+      <p style="color:var(--muted)">Percorre a lista de módulos (PEB→Ldr), normaliza o nome de cada DLL e calcula o FNV-1a comparando com o hash-alvo. É o motor do E1 — o mesmo laço que você leu em asm e calculou no Módulo 05.</p>
+      <div class="tabs" data-group="A">
+        <button class="active" data-pane="A-src"><span class="dot" style="background:var(--purple)"></span>Fonte (verdade)</button>
+        <button data-pane="A-hr"><span class="dot" style="background:var(--green)"></span>HexRays / IDA</button>
+        <button data-pane="A-hc"><span class="dot" style="background:var(--amber)"></span>HexCore / Helix</button>
+      </div>
+      <div class="tabpane active" id="A-src">
+        <div class="panehdr"><span>sv1() — código-fonte original</span><span class="badge hi">ground truth</span></div>
+<pre><code><span class="tok-k">static</span> HMODULE <span class="tok-f">sv1</span>(PPEB peb, uint64_t target) {
+    PLIST_ENTRY head = &amp;peb-&gt;Ldr-&gt;InMemoryOrderModuleList;
+    <span class="tok-k">for</span> (cur = head-&gt;Flink; cur != head; cur = cur-&gt;Flink) {
+        <span class="tok-c">// ... extrai o basename da DLL, lowercase ...</span>
+        <span class="tok-k">if</span> (<span class="tok-f">rt_fnv</span>(name) == target)
+            <span class="tok-k">return</span> (HMODULE)e-&gt;DllBase;   <span class="tok-c">// achou o módulo pelo hash</span>
+    }
+    <span class="tok-k">return</span> nullptr;
+}</code></pre>
+      </div>
+      <div class="tabpane" id="A-hr">
+        <div class="panehdr"><span>HexRays — reconstrução completa</span><span class="badge hi">alta fidelidade</span></div>
+<pre><code><span class="tok-t">__int64</span> __fastcall <span class="tok-f">sub_140001190</span>(<span class="tok-t">__int64</span> a1) {
+  <span class="tok-k">if</span> ( !a1 ) <span class="tok-k">return</span> <span class="tok-n">0</span>;
+  v1 = *(_QWORD *)(a1 + <span class="tok-n">24</span>);              <span class="tok-c">// peb-&gt;Ldr</span>
+  v2 = *(__int64 **)(v1 + <span class="tok-n">32</span>);            <span class="tok-c">// InMemoryOrderModuleList.Flink</span>
+  <span class="tok-k">while</span> ( <span class="tok-n">1</span> ) {
+    <span class="tok-c">// ... normaliza nome, lowercase ...</span>
+    v14 = <span class="tok-n">0xCBF29CE484222325uLL</span>;          <span class="tok-c">// offset basis do FNV-1a !</span>
+    <span class="tok-k">for</span> ( i = v18[<span class="tok-n">0</span>]; *v13; v14 = <span class="tok-n">0x100000001B3LL</span> * v16 ) {
+      v16 = v14 ^ i; i = *++v13;             <span class="tok-c">// laço de hashing</span>
+    }
+    <span class="tok-k">if</span> ( v14 == <span class="tok-n">0xE14B18A7ACF9C443uLL</span> ) <span class="tok-k">break</span>;  <span class="tok-c">// == FNV("kernel32.dll")</span>
+    v2 = (__int64 *)*v2;
+    <span class="tok-k">if</span> ( v2 == v3 ) <span class="tok-k">return</span> <span class="tok-n">0</span>;
+  }
+  <span class="tok-k">return</span> v2[<span class="tok-n">4</span>];                          <span class="tok-c">// e-&gt;DllBase</span>
+}</code></pre>
+      </div>
+      <div class="tabpane" id="A-hc">
+        <div class="panehdr"><span>HexCore — saída truncada, mas honesta</span><span class="badge lo">Confidence 50% (Low)</span></div>
+<pre><code><span class="tok-c">// Issues: very short function, 3 placeholder var(s) — verify against IDA,</span>
+<span class="tok-c">//         damning honesty defect (code-address leak) - confidence capped at 50%</span>
+<span class="tok-t">int64_t</span> <span class="tok-f">sub_140001190</span>(<span class="tok-t">void</span>* param_1, ...) {
+    v15 = *v10-&gt;field_0x40;
+    v14 = *(v15 + (v1 &lt;&lt; <span class="tok-n">1</span>));
+    *(v9 + var_10) = (<span class="tok-t">int8_t</span>)v14;
+    *(v9 + var_10) = <span class="tok-n">0</span>;
+    <span class="tok-k">return</span> result;                <span class="tok-c">// !! perdeu o laço de hash inteiro</span>
+}</code></pre>
+      </div>
+
+      <div class="box warn">
+        <div class="t">🧠 Por que o HexRays ganhou aqui — e por que isso importa pra você</div>
+        <p style="margin:.2em 0">O HexRays recuperou o laço FNV-1a completo e deixou visível a constante <span class="mono">0xCBF29CE484222325</span> (offset basis) e o alvo <span class="mono">0xE14B18A7ACF9C443</span> = <span class="mono">FNV("kernel32.dll")</span>. <b>Esses dois números são a chave da análise inteira</b> — e você sabe confirmá-los na calculadora do Módulo 05. O HexCore perdeu o laço e se auto-rebaixou pra 50%.</p>
+        <p style="margin:.2em 0">A lição não é "ferramenta X é melhor". É: <b>nunca confie cegamente num decompilador.</b> Confiança baixa é um pedido de socorro — ali você desce pro disassembly e valida na mão. Um decompilador que <b>mente com confiança alta</b> é mais perigoso que um que admite quando errou.</p>
+      </div>
+
+      <h3>Caso B — <span class="mono">sub_140001410</span>: o decodificador SIMD (fase 1 do E12)</h3>
+      <p style="color:var(--muted)">Função que o compilador <b>vetorizou</b> (otimizou com instruções SSE/SIMD que processam 16 bytes por vez). Notoriamente difícil de decompilar — mostra os <b>dois</b> decompiladores sofrendo, cada um do seu jeito.</p>
+      <div class="tabs" data-group="B">
+        <button class="active" data-pane="B-hr"><span class="dot" style="background:var(--green)"></span>HexRays / IDA</button>
+        <button data-pane="B-hc"><span class="dot" style="background:var(--amber)"></span>HexCore / Helix</button>
+      </div>
+      <div class="tabpane active" id="B-hr">
+        <div class="panehdr"><span>HexRays — correto, porém ilegível (intrínsecos SIMD crus)</span><span class="badge mid">correto/denso</span></div>
+<pre><code>  si128 = <span class="tok-f">_mm_load_si128</span>((<span class="tok-k">const</span> __m128i *)&amp;xmmword_140002090);
+  <span class="tok-c">// ... 60 linhas de _mm_xor_ps / _mm_add_epi8 / _mm_packus_epi16 ...</span>
+  *(_DWORD *)(v3 - <span class="tok-n">20</span>) = <span class="tok-f">_mm_cvtsi128_si32</span>(<span class="tok-f">_mm_xor_ps</span>(
+        <span class="tok-f">_mm_add_epi8</span>(<span class="tok-f">_mm_and_ps</span>(<span class="tok-f">_mm_packus_epi16</span>(v15,v15),
+        <span class="tok-f">_mm_cvtsi32_si128</span>(v5)), <span class="tok-f">_mm_cvtsi32_si128</span>(v8)), ...));
+  <span class="tok-c">// o XOR com a chave 0x5A+(i&amp;7) está aqui, escondido na matemática vetorial</span>
+  *(_BYTE *)(a1 + <span class="tok-n">36</span>) = <span class="tok-n">0</span>;</code></pre>
+      </div>
+      <div class="tabpane" id="B-hc">
+        <div class="panehdr"><span>HexCore — admite o que não decompôs</span><span class="badge mid">Confidence 60.5%</span></div>
+<pre><code><span class="tok-c">// Issues: 8 native opcode(s) not decomposed, 3 placeholder var(s)</span>
+<span class="tok-t">int64_t</span> <span class="tok-f">sub_140001410</span>(...) {
+    <span class="tok-f">simd_move_dquad</span>();
+    <span class="tok-k">do</span> {
+        <span class="tok-f">simd_and</span>(v1 + <span class="tok-n">4</span>);
+        <span class="tok-f">__native_PACKUSWB</span>(v1 + <span class="tok-n">4</span>);   <span class="tok-c">// opcode não decomposto, mas SINALIZADO</span>
+        <span class="tok-f">simd_add_byte</span>(v1 + <span class="tok-n">4</span>);
+    <span class="tok-d">// ...</span>
+    } <span class="tok-k">while</span> (<span class="tok-k">true</span>);
+}</code></pre>
+      </div>
+
+      <div class="box tip">
+        <div class="t">⚖️ O veredito honesto</div>
+        <p style="margin:.2em 0"><b>HexRays</b> é o padrão-ouro: na maioria dos casos entrega o resultado mais completo e correto. Vale o preço pra quem faz RE o dia inteiro. Mas mesmo ele te entrega 60 linhas de <span class="mono">_mm_*</span> que você ainda precisa <b>ler como humano</b>.</p>
+        <p style="margin:.2em 0"><b>HexCore</b> ainda está amadurecendo (o autor é o primeiro a dizer isso) — perde funções, trunca laços. <b>Mas</b> acerta numa coisa cultural importante: ele <b>marca a própria incerteza</b> (confidence score, "opcode not decomposed", "verify against IDA"). Pra quem está <b>aprendendo</b>, uma ferramenta que diz "olha, aqui eu não tenho certeza" é didaticamente superior a uma caixa-preta.</p>
+        <p style="margin:.2em 0"><b>Conclusão pro aluno:</b> a habilidade que você está construindo — ler asm, reconhecer um FNV-1a, validar a decompilação — é o que <b>nenhuma</b> das duas ferramentas substitui. Ferramenta é alavanca; o julgamento é seu.</p>
+      </div>
+    </section>
+
+    <hr>
+
+    <!-- 09 LABS -->
+    <section id="lab">
+      <span class="modnum">MÓDULO 09</span>
+      <h2>Labs interativos: decoders</h2>
+      <p>Hora de fazer. Dois laboratórios que rodam no seu navegador: o <b>decoder de URL</b> dos samples (com a evolução v6→v7) e um <b>playground de XOR</b> pra você praticar a técnica mais comum de ofuscação.</p>
+
+      <h3>Lab 1 — Derrubando o decodificador de URL</h3>
+      <p>Use o seletor de <b>versão</b>: na <b>v6</b>, decodificar estaticamente <span class="mono">g_url_enc</span> já te entrega a verdade. Na <b>v7</b>, o mesmo passo cai numa <b>isca</b> — só uma segunda função revela a URL real. Os bytes são os <b>dados reais</b> extraídos dos binários.</p>
+
+      <div class="lab">
+        <div class="dh">
+          <b>🔓 hexcore://lab/url-decoder</b>
+          <span class="mono" style="color:var(--muted);font-size:.74rem">37 bytes · XOR rolante</span>
+        </div>
+        <div class="body">
+          <div class="vertabs" id="verTabs">
+            <button class="on" onclick="setVer('v6')">v6 · Echo Mirage (1 fase)</button>
+            <button onclick="setVer('v7')">v7 · Echo Echo (2 fases)</button>
+          </div>
+          <div class="btnrow" id="stagebtns"></div>
+          <div class="hexrow" id="hexrow"></div>
+          <div class="urlout" id="urlout">— escolha uma versão e decodifique —</div>
+          <div class="verdict" id="verdict"></div>
+        </div>
+      </div>
+
+      <div class="attack-def">
+        <div class="atk">
+          <div class="h">⚔ O que o atacante conseguiu (na v7)</div>
+          <p style="margin:.2em 0;font-size:.92rem">Se você parar na Fase 1, seu relatório vai dizer "C2 em <span class="mono">127.0.0.1:31337</span>". Esse IOC é <b>falso</b>. O atacante plantou ele pra (a) te fazer perder tempo, (b) sujar sua threat intel, (c) testar se sua ferramenta entende <i>qual</i> chamada finaliza a string.</p>
+        </div>
+        <div class="def">
+          <div class="h">🛡 Como o defensor não cai</div>
+          <p style="margin:.2em 0;font-size:.92rem">Regra de ouro: <b>o IOC válido é o que vai pro syscall</b>, não o que está num buffer intermediário. Confirme sempre com análise <b>dinâmica</b> — breakpoint <b>no <span class="mono">ShellExecuteW</span></b> e leia o argumento em <span class="mono">r8</span> (lembra a convenção de chamada?). O que entra na API é a verdade.</p>
+        </div>
+      </div>
+
+      <div class="box danger">
+        <div class="t">🪤 Por que <span class="mono">127.0.0.1:31337</span> foi escolhido como isca</div>
+        <p style="margin:0"><span class="mono">31337</span> = "eleet" (leetspeak para "elite"), porta clichê de C2/backdoor. <span class="mono">/beacon/xyz.db</span> imita o vocabulário de um implante real. É <b>engenharia social embutida no binário</b>: explora o viés de confirmação do analista, que "quer" achar um C2. Desconfie justamente do que confirma fácil demais a sua expectativa.</p>
+      </div>
+
+      <h3>Lab 2 — Playground de XOR (com força-bruta)</h3>
+      <p>XOR é a cifra mais usada em malware porque é reversível com a mesma chave: <span class="mono">cifra ^ chave = texto</span>. Cole bytes em hex, teste uma chave, ou deixe o <b>força-bruta de 1 byte</b> testar as 256 chaves possíveis e destacar as que produzem texto legível — exatamente o que você faz num crackme.</p>
+
+      <div class="lab">
+        <div class="dh"><b>🧪 xor_playground( bytes, chave )</b><span class="mono" style="color:var(--muted);font-size:.74rem">single-byte &amp; brute-force</span></div>
+        <div class="body">
+          <div class="io">
+            <label>bytes em hex (espaços opcionais):</label>
+            <input id="xorHex" type="text" spellcheck="false" value="3B 31 3B 29 32 3B">
+          </div>
+          <div class="io">
+            <label>chave (1 byte em hex, ex: 5A):</label>
+            <input id="xorKey" type="text" spellcheck="false" value="5A" style="max-width:160px">
+          </div>
+          <div class="btnrow">
+            <button class="s2" onclick="xorDecode()">▶ decodificar</button>
+            <button class="s1" onclick="xorBrute()">🔨 força-bruta 1 byte</button>
+            <button class="reset" onclick="xorExample()">↺ exemplo</button>
+          </div>
+          <div style="color:var(--muted);font-size:.74rem;margin-bottom:4px">saída:</div>
+          <div class="ioout" id="xorOut">—</div>
+          <div class="brutelist" id="xorBrute"></div>
+        </div>
+      </div>
+      <div class="box tip"><div class="t">💡 Por que o força-bruta funciona</div><p style="margin:0">Texto legível usa só um punhado dos 256 valores de byte possíveis (letras, dígitos, pontuação). Quando você acerta a chave, a saída fica <b>quase toda imprimível</b> — então é só testar as 256 chaves e escolher a que maximiza a "imprimibilidade". É assim que se quebra XOR de chave única em segundos.</p></div>
+    </section>
+
+    <hr>
+
+    <!-- 10 EVOLUÇÃO -->
+    <section id="evolucao">
+      <span class="modnum">MÓDULO 10</span>
+      <h2>v6 → v7: a corrida armamentista</h2>
+      <p>Malware não nasce pronto: ele <b>evolui</b> em resposta às defesas. Comparar duas versões da mesma família é uma das análises mais valiosas que um threat intel faz — mostra <b>o que o atacante aprendeu</b>. Aqui está a evolução real dos nossos samples:</p>
+
+      <table>
+        <thead><tr><th>Aspecto</th><th>v6.1 "Echo Mirage"</th><th>v7 "Echo Echo"</th></tr></thead>
+        <tbody>
+          <tr><td>Camadas de evasão</td><td>9 (E1–E9)</td><td><b>12</b> (+E10, E11, E12)</td></tr>
+          <tr><td>Decoder de URL</td><td>1 fase — <code>sv_url()</code> entrega a URL real direto</td><td><b>2 fases</b> — <code>partial()</code> + <code>finalize()</code> com isca</td></tr>
+          <tr><td>Decode estático ingênuo dá...</td><td class="mono" style="color:var(--green)">a verdade ✓</td><td class="mono" style="color:var(--amber)">a armadilha ⚠</td></tr>
+          <tr><td>Integridade do próprio código</td><td>—</td><td><b>E10</b>: hasheia o <span class="mono">.text</span>, quebra breakpoint de software</td></tr>
+          <tr><td>Anti-emulador</td><td>timing (sv_t1/t2)</td><td>+ <b>E11</b>: gate de QueryPerformanceCounter</td></tr>
+          <tr><td>Engano cognitivo</td><td>—</td><td><b>E12</b>: o decoy <span class="mono">127.0.0.1:31337</span></td></tr>
+        </tbody>
+      </table>
+
+      <div class="box info">
+        <div class="t">🔬 O que a evolução te ensina</div>
+        <p style="margin:.2em 0">A v6 assumia que o analista pararia na decodificação estática — e premiava quem chegava lá. A v7 <b>vira esse hábito contra você</b>: o mesmo passo que funcionava agora é uma cilada. Essa é a essência da corrida: cada técnica defensiva que vira "padrão" é a próxima a ser explorada como armadilha.</p>
+        <p style="margin:.2em 0"><b>Defesa madura</b> não confia em hábito; confia em <b>processo</b> (validação cruzada, proveniência de IOC, dinâmica antes de concluir). Foi exatamente isso que blindou você contra o E12.</p>
+      </div>
+
+      <h3>Como esses binários nascem (bônus: o lado do build)</h3>
+      <p>Entender como o atacante <b>constrói</b> a evasão ajuda a detectá-la. O cabeçalho da v6 documenta a linha de compilação (MSVC) — e cada flag tem um propósito anti-análise:</p>
+<pre><code>cl <span class="tok-n">/O2</span> <span class="tok-n">/GS-</span> <span class="tok-n">/Gy</span> <span class="tok-n">/GL</span> <span class="tok-s">"Malware HexCore Defeat.cpp"</span> ^
+   /link <span class="tok-n">/OPT:REF,ICF</span> /ENTRY:hc_entry /NODEFAULTLIB ...
+<span class="tok-c">// /GS-        desliga o stack canary (menos código "padrão" pra casar assinatura)</span>
+<span class="tok-c">// /Gy /OPT:REF,ICF  funde e remove funções não usadas -> binário minúsculo</span>
+<span class="tok-c">// /ENTRY:hc_entry   entry point customizado, pula o bootstrap do CRT</span>
+<span class="tok-c">// /NODEFAULTLIB     sem runtime C -> IAT mínima, nada de imports "delatores"</span>
+<span class="tok-c">// Pós-build: apaga o .pdb e strip do diretório de debug (mata símbolos)</span></code></pre>
+      <div class="box tip"><div class="t">💡 Para o Blue Team</div><p style="margin:0">Um PE de poucos KB, <b>sem runtime C</b>, com <b>entry point fora do padrão</b> e IAT quase vazia já é, por si só, um perfil anômalo. Você não precisa decodificar nada pra desconfiar — a <b>ausência</b> do que deveria estar lá é o indicador.</p></div>
+    </section>
+
+    <hr>
+
+    <!-- 11 BLUE TEAM -->
+    <section id="blueteam">
+      <span class="modnum">MÓDULO 11</span>
+      <h2>Blue Team: detecção &amp; defesa</h2>
+      <p>Tudo que aprendemos converge aqui. Análise sem detecção é hobby; o trabalho do Blue Team é transformar entendimento em <b>controles que escalam</b>. Três camadas: assinatura, comportamento e endurecimento.</p>
+
+      <h3>1. Detecção por assinatura — YARA</h3>
+      <p>YARA é a "expressão regular do malware". Em vez de bloquear a URL (que muda), atacamos as <b>técnicas estruturais</b> caras de mudar: a constante do FNV-1a e o padrão de leitura do PEB.</p>
+<pre><code><span class="tok-k">rule</span> <span class="tok-f">HexCore_Defeat_HashAPI_Resolver</span> <span class="tok-d">{</span>
+  <span class="tok-k">meta</span>:
+    author      = <span class="tok-s">"Akasha Lab"</span>
+    description = <span class="tok-s">"Resolucao de API por hash FNV-1a + walk de PEB (familia Echo)"</span>
+    tlp         = <span class="tok-s">"WHITE"</span>
+  <span class="tok-k">strings</span>:
+    <span class="tok-c">// FNV-1a offset basis 0xCBF29CE484222325 (little-endian nos bytes)</span>
+    $fnv_basis = <span class="tok-d">{</span> 25 23 22 84 E4 9C F2 CB <span class="tok-d">}</span>
+    <span class="tok-c">// FNV-1a prime 0x100000001B3</span>
+    $fnv_prime = <span class="tok-d">{</span> B3 01 00 00 01 00 00 00 <span class="tok-d">}</span>
+    <span class="tok-c">// leitura do PEB em x64: mov rax, gs:[60h]</span>
+    $peb_read  = <span class="tok-d">{</span> 65 48 8B 04 25 60 00 00 00 <span class="tok-d">}</span>
+  <span class="tok-k">condition</span>:
+    uint16(0) == <span class="tok-n">0x5A4D</span> <span class="tok-k">and</span> filesize &lt; <span class="tok-n">64KB</span> <span class="tok-k">and</span>
+    $peb_read <span class="tok-k">and</span> ($fnv_basis <span class="tok-k">or</span> $fnv_prime)
+<span class="tok-d">}</span></code></pre>
+      <div class="box tip"><div class="t">💡 Pirâmide da Dor (Pyramid of Pain)</div><p style="margin:0">A URL muda num commit. O hash do arquivo muda com 1 byte. Mas reescrever o esquema de resolução por hash + PEB walk é <b>caro</b> pro atacante. Boas regras YARA miram no que é <b>caro de mudar</b> — é o topo da pirâmide, onde a detecção dói no adversário.</p></div>
+
+      <h3>2. Detecção comportamental — EDR &amp; ATT&amp;CK</h3>
+      <p>Assinatura pega o que você já conhece. Comportamento pega o <b>novo</b>. Mapeando o sample no MITRE ATT&amp;CK:</p>
+      <table>
+        <thead><tr><th>Observável no sample</th><th>Técnica ATT&amp;CK</th><th>Sinal para o EDR</th></tr></thead>
+        <tbody>
+          <tr><td>Resolve API por hash via PEB walk</td><td><code>T1027 / T1106</code></td><td>Processo chama <span class="mono">ShellExecuteW</span> sem ter <span class="mono">shell32.dll</span> na IAT</td></tr>
+          <tr><td>Checa <span class="mono">BeingDebugged</span>, NtGlobalFlag</td><td><code>T1622</code></td><td>Leitura do offset de debug do PEB logo no entry</td></tr>
+          <tr><td>Procura processos de debugger</td><td><code>T1057</code></td><td>Enumera módulos buscando <span class="mono">ida64/x64dbg/windbg</span></td></tr>
+          <tr><td>Abre URL no navegador</td><td><code>T1204 / T1071</code></td><td>Processo incomum gerando <span class="mono">browser.exe</span> com argumento URL</td></tr>
+        </tbody>
+      </table>
+      <div class="box info"><div class="t">🔬 A heurística que mata o E1</div><p style="margin:0">A linha mais valiosa: <b>"chama ShellExecuteW sem ter shell32 na IAT"</b>. Resolução por hash esconde a API da análise <i>estática</i>, mas na hora de <i>executar</i> a chamada acontece de verdade — e um EDR que correlaciona "imports declarados × APIs realmente chamadas" detecta a discrepância. O atacante não pode esconder a execução real.</p></div>
+
+      <h3>3. Endurecendo a própria análise (anti-evasão)</h3>
+      <div class="grid2">
+        <div class="card">
+          <h4 style="margin-top:0">Contra E10 (anti-tampering de código)</h4>
+          <p style="color:var(--muted);font-size:.9rem;margin:0">O sample re-hasheia o próprio <span class="mono">.text</span> e sai se algum byte mudou — quebra <b>breakpoints de software</b> (INT3, que reescrevem um byte). Solução: <b>hardware breakpoints</b> (registradores DR) ou hooks que não tocam o código (<span class="mono">UC_HOOK_CODE</span> do emulador). Não modifique o que você está medindo.</p>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0">Contra E11 (anti-emulador via QPC)</h4>
+          <p style="color:var(--muted)">Mede <span class="mono">QueryPerformanceCounter</span> e sai se o contador não andou (emulador preguiçoso devolve 0). Solução: sua sandbox precisa de fontes de tempo <b>realistas e que avançam</b>. Tempo "congelado" é um tell que o malware procura.</p>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0">Contra E2/E3/E4 (constantes/offsets calculados)</h4>
+          <p style="color:var(--muted)">Constantes partidas em XOR, offsets do PEB montados por aritmética. Solução: análise <b>dinâmica</b> ou <b>emulação simbólica</b> — deixe o valor se materializar em runtime em vez de procurá-lo no arquivo.</p>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0">Contra E6/E7 (predicados opacos &amp; silêncio)</h4>
+          <p style="color:var(--muted)">Cada branch anti-debug é guardada por um predicado sempre-verdadeiro; o programa nunca imprime nada. Solução: <b>cobertura de código</b> via emulação — branches "mortos" que nunca executam denunciam o predicado opaco.</p>
+        </div>
+      </div>
+
+      <h3>4. IOCs — extraindo, com o cuidado do E12</h3>
+<pre><code><span class="tok-c"># IOCs do sample HexCore Defeat v7</span>
+SHA256   : &lt;hash do .exe — sua impressao digital primaria&gt;
+Behavior : api_resolution_by_hash, peb_walk, anti_debug_silent_exit
+ATT&amp;CK   : T1027, T1106, T1622, T1057, T1204
+
+<span class="tok-c"># ⚠ ARMADILHA — NAO reporte como IOC de rede:</span>
+<span class="tok-d">decoy_url : http://127.0.0.1:31337/beacon/xyz.db   # ISCA (fase 1) — FALSO</span>
+<span class="tok-s">real_url  : https://github.com/AkashaCorporation     # verdadeiro (fase 2)</span></code></pre>
+      <div class="box warn"><div class="t">📋 Disciplina de relatório</div><p style="margin:0">Sempre anote <b>como</b> obteve cada IOC ("capturado no breakpoint do ShellExecuteW", não "decodificado do buffer"). Um IOC sem proveniência é um boato. O E12 existe justamente para punir quem não documenta a fonte.</p></div>
+    </section>
+
+    <hr>
+
+    <!-- 12 QUIZ -->
+    <section id="quiz">
+      <span class="modnum">MÓDULO 12</span>
+      <h2>Quiz final — teste seus conhecimentos</h2>
+      <p>Hora de fechar. 9 perguntas cobrindo a aula inteira. Clique numa resposta pra ver o gabarito e a explicação na hora. Não tem pegadinha barata — só o que realmente importa no dia a dia.</p>
+      <div class="quizbar"><span>Progresso da aula 🐉</span><span id="quizScore">0 / 9 respondidas · 0 acertos</span></div>
+      <div class="quiz" id="quizHost"></div>
+      <div class="box tip" id="quizDone" style="display:none">
+        <div class="t">🎓 Aula concluída!</div>
+        <p style="margin:0" id="quizFinal"></p>
+      </div>
+    </section>
+
+    <hr>
+
+    <!-- 13 CARREIRA -->
+    <section id="carreira">
+      <span class="modnum">MÓDULO 13</span>
+      <h2>Carreira &amp; trilha de estudo</h2>
+      <p>Você chegou até aqui — já está à frente da maioria. Um mapa honesto de como transformar curiosidade em profissão.</p>
+
+      <div class="grid2">
+        <div class="card">
+          <h4 style="margin-top:0">🧱 Pré-requisitos que valem o esforço</h4>
+          <ul class="clean" style="font-size:.92rem;color:var(--muted)">
+            <li><b>C e um pouco de C++</b> — pra ler o que o malware foi antes de virar assembly.</li>
+            <li><b>Assembly x86-64</b> — você já começou no Módulo 04. Aprofunde.</li>
+            <li><b>Internals do SO</b> — PE/ELF, PEB/TEB, loader, APIs do Windows/Linux.</li>
+            <li><b>Python</b> — a cola que automatiza tudo e escreve seus scripts de análise.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0">🛠 Ferramentas para conhecer</h4>
+          <p style="margin:.2em 0">
+            <span class="pill cyan">IDA Free / Ghidra</span><span class="pill cyan">x64dbg</span><span class="pill cyan">PE-bear</span>
+            <span class="pill cyan">YARA</span><span class="pill cyan">CyberChef</span><span class="pill cyan">Wireshark</span>
+            <span class="pill cyan">FLARE-VM</span><span class="pill cyan">REMnux</span><span class="pill cyan">capa</span>
+          </p>
+          <p style="color:var(--muted);font-size:.88rem;margin:.4em 0 0"><b>Ghidra</b> (NSA, grátis) é o melhor ponto de entrada para decompilação sem gastar nada. <b>CyberChef</b> faz aquele decode de XOR/FNV num clique.</p>
+        </div>
+      </div>
+
+      <h3>Trilha sugerida (sem pressa, com prática)</h3>
+      <ol class="steps">
+        <li><h4 style="margin-top:0">Funde a base</h4><p style="color:var(--muted)">Escreva programinhas em C, compile, e abra no Ghidra. Compare o seu fonte com a decompilação — exatamente o que fizemos no Módulo 08. É o exercício mais formativo que existe.</p></li>
+        <li><h4 style="margin-top:0">Crackmes &amp; CTFs</h4><p style="color:var(--muted)">crackmes.one, picoCTF, HackTheBox. Comece pelos "baby". Resolver um crackme ensina mais que dez vídeos.</p></li>
+        <li><h4 style="margin-top:0">Monte seu lab</h4><p style="color:var(--muted)">FLARE-VM (Windows) ou REMnux (Linux) numa VM isolada, com snapshots. Aprenda a reverter o snapshot — é seu cinto de segurança.</p></li>
+        <li><h4 style="margin-top:0">Analise samples de verdade (com cuidado)</h4><p style="color:var(--muted)">MalwareBazaar e theZoo dão samples reais. <b>Sempre</b> em VM isolada, sem rede. Escreva um relatório de cada um — o relatório é o produto do seu trabalho.</p></li>
+        <li><h4 style="margin-top:0">Publique</h4><p style="color:var(--muted)">Escreva writeups, faça regras YARA, contribua. Seu portfólio público abre a porta da primeira vaga (SOC Analyst, Malware Analyst, DFIR, Threat Intel).</p></li>
+      </ol>
+
+      <div class="box tip"><div class="t">🎓 A meta-lição desta aula</div><p style="margin:0">A galera acha que análise de malware é decorar truques. Não é. É <b>método</b>: triagem disciplinada, ceticismo (lembre do E12), validação cruzada (lembre do Módulo 08) e documentação. Os truques mudam todo ano; o método é pra vida toda.</p></div>
+    </section>
+
+    <hr>
+
+    <!-- 14 GLOSSÁRIO -->
+    <section id="glossario">
+      <span class="modnum">MÓDULO 14</span>
+      <h2>Glossário expandido</h2>
+
+      <h3>Formato &amp; sistema</h3>
+      <table>
+        <tbody>
+          <tr><td class="mono">PE / MZ</td><td>Portable Executable — formato de executável do Windows. Começa com os bytes "MZ" (4D 5A).</td></tr>
+          <tr><td class="mono">ELF</td><td>Executable and Linkable Format — equivalente do PE no Linux.</td></tr>
+          <tr><td class="mono">.text / .rdata / .data</td><td>Seções do PE: código executável / dados só-leitura (strings, constantes) / dados graváveis.</td></tr>
+          <tr><td class="mono">PEB / TEB</td><td>Process/Thread Environment Block — estruturas em memória com metadados do processo (lista de DLLs, flag de debug). Lidas via <span class="mono">gs:[0x60]</span> em x64.</td></tr>
+          <tr><td class="mono">IAT</td><td>Import Address Table — lista das APIs que o binário importa. Resolução por hash existe pra deixá-la vazia.</td></tr>
+          <tr><td class="mono">Export Directory</td><td>Tabela dentro de uma DLL listando as funções que ela oferece. O malware a percorre pra resolver APIs por hash.</td></tr>
+          <tr><td class="mono">entry point</td><td>Endereço onde a execução começa. Malware costuma usar um customizado pra fugir do padrão do compilador.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Assembly &amp; CPU</h3>
+      <table>
+        <tbody>
+          <tr><td class="mono">registrador</td><td>"Gaveta" ultra-rápida da CPU (rax, rbx, rsp...). Onde a CPU guarda valores em uso.</td></tr>
+          <tr><td class="mono">rsp / rbp</td><td>Ponteiros de topo / base da pilha (stack). Gerenciam variáveis locais e retorno de funções.</td></tr>
+          <tr><td class="mono">rip</td><td>Instruction Pointer — endereço da próxima instrução a executar.</td></tr>
+          <tr><td class="mono">pilha (stack)</td><td>Região de memória LIFO pra variáveis locais e endereços de retorno. "Stack strings" são strings montadas aqui em runtime.</td></tr>
+          <tr><td class="mono">calling convention</td><td>Regra de como argumentos viajam (Windows x64: rcx, rdx, r8, r9, depois pilha; retorno em rax).</td></tr>
+          <tr><td class="mono">XOR</td><td>OU-exclusivo. Cifra reversível básica: <span class="mono">a ^ k ^ k = a</span>. Onipresente em ofuscação.</td></tr>
+          <tr><td class="mono">SIMD / SSE</td><td>Instruções que processam vários dados de uma vez (<span class="mono">_mm_*</span>, registradores xmm). Difíceis de decompilar.</td></tr>
+          <tr><td class="mono">syscall / API</td><td>Ponto onde o programa pede algo ao sistema operacional. O comportamento real e os IOCs verdadeiros aparecem aqui.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Análise &amp; defesa</h3>
+      <table>
+        <tbody>
+          <tr><td class="mono">FNV-1a</td><td>Função de hash rápida (XOR + multiplicação). Malware usa pra identificar APIs/DLLs por número em vez de nome.</td></tr>
+          <tr><td class="mono">Disassembly</td><td>Tradução de bytes de código para instruções assembly legíveis.</td></tr>
+          <tr><td class="mono">Decompilação</td><td>Reconstrução <i>aproximada</i> de pseudo-código de alto nível (tipo C) a partir do assembly. Lossy.</td></tr>
+          <tr><td class="mono">IR (Lift)</td><td>Intermediate Representation — forma neutra (ex.: LLVM IR) entre o assembly e o pseudo-C. "Lift" = elevar asm → IR.</td></tr>
+          <tr><td class="mono">CFG</td><td>Control Flow Graph — o mapa de blocos de código e como o fluxo salta entre eles.</td></tr>
+          <tr><td class="mono">entropia</td><td>Medida de "aleatoriedade" dos bytes (0–8). Alta (&gt;7.2) sugere dados cifrados/comprimidos (packing).</td></tr>
+          <tr><td class="mono">packing</td><td>Comprimir/cifrar o malware e desempacotá-lo em runtime, pra fugir da análise estática.</td></tr>
+          <tr><td class="mono">opaque predicate</td><td>Condição cujo resultado é sempre o mesmo, posta só para confundir a análise de fluxo.</td></tr>
+          <tr><td class="mono">IOC</td><td>Indicator of Compromise — artefato (hash, URL, IP, mutex) que sinaliza presença de uma ameaça.</td></tr>
+          <tr><td class="mono">YARA</td><td>Linguagem de regras pra identificar/classificar malware por padrões de bytes e strings.</td></tr>
+          <tr><td class="mono">C2</td><td>Command &amp; Control — servidor que comanda o malware. A "isca" do E12 finge ser um.</td></tr>
+          <tr><td class="mono">EDR</td><td>Endpoint Detection &amp; Response — agente que monitora comportamento no endpoint em tempo real.</td></tr>
+          <tr><td class="mono">ATT&amp;CK</td><td>Framework do MITRE que cataloga táticas e técnicas de adversários (ex.: T1027 = ofuscação).</td></tr>
+          <tr><td class="mono">sandbox</td><td>Ambiente isolado que executa o malware e registra o comportamento com segurança.</td></tr>
+          <tr><td class="mono">breakpoint (SW/HW)</td><td>Pausa na execução. SW reescreve um byte (INT3) — detectável (E10); HW usa registradores DR — invisível ao código.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      <p><b>Akasha Lab — Blue Team Academy.</b> Material educacional de segurança defensiva da <b>AkashaCorporation</b>, co-fundada por <b>Bianca (ThreatBih)</b>. Os samples <span class="mono">HexCore Defeat v6/v7</span> são artefatos de teste inofensivos, criados para desafios de engenharia reversa e validação da ferramenta HexCore (HexCore × HexRays).</p>
+      <p>Use o conhecimento para <b>defender</b>. Analise binários apenas com autorização, sempre em ambiente isolado. ⌁ <span style="color:var(--crimson)">Hydra Akasha</span></p>
+    </footer>
+
+  </main>
+</div>
+
+<a href="#top" class="toplink" id="toplink" aria-label="Voltar ao topo">↑</a>
+
+<script>
+/* ============ EVASÕES ============ */
+const EVASIONS = {
+  static: [
+    {id:"E1", ti:"API por hash, zero plaintext", cat:"anti-estática",
+     atk:"Nenhum nome de API ('ShellExecuteW') aparece em texto. As funções são localizadas em runtime: o malware percorre a lista de módulos do PEB, calcula o FNV-1a do nome de cada DLL e de cada export, e compara com hashes pré-computados.",
+     def:"A IAT quase vazia já é o alerta. Reconheça o padrão estrutural (PEB walk + laço FNV) e gere os hashes de APIs conhecidas pra comparar — exatamente o lab do Módulo 05. Na dinâmica, a API resolvida aparece quando é chamada."},
+    {id:"E2", ti:"Constantes FNV partidas em XOR", cat:"anti-estática",
+     atk:"As constantes do FNV-1a (offset basis e prime) são guardadas em metades de 32 bits XORadas com uma máscara, pra não casarem com uma busca por literal '0xCBF29CE4...'.",
+     def:"Análise dinâmica/simbólica: deixe a constante se remontar em runtime. Ou cace o padrão de reconstrução (XOR + shift) em vez do valor final."},
+    {id:"E3", ti:"Offsets do PEB por aritmética", cat:"anti-estática",
+     atk:"Em vez de 'PEB+0x02' (BeingDebugged), o código calcula o offset por contas (ex.: 32-30), pra que ninguém ache o literal 0x02 ou 0xBC no binário.",
+     def:"Reconheça o acesso ao PEB pelo gs:[0x60], não pelos offsets. Emulação revela o endereço efetivo final."},
+    {id:"E4", ti:"Base do KUSER_SHARED_DATA por XOR", cat:"anti-estática",
+     atk:"O endereço fixo 0x7FFE0000 (área de tempo do sistema, usada para timing anti-debug) é derivado por XOR de máscaras, escondendo o literal.",
+     def:"O endereço 0x7FFE0000 e leituras de +0x08 (InterruptTime) são bem conhecidos — detecte o uso, não a constante literal."},
+    {id:"E9", ti:"Nomes de função opacos", cat:"anti-estática",
+     atk:"Todas as funções viram rótulos sem sentido (sv0, sv1, sv2...). Sem símbolos, o analista não tem dica do propósito de cada uma.",
+     def:"Renomeie conforme descobre o propósito (o HexCore persiste renames em .hexcore_session.db). Recuperar a semântica é metade do trabalho de RE."},
+    {id:"E7", ti:"Execução silenciosa", cat:"anti-estática",
+     atk:"Nenhuma string de debug, nenhuma mensagem, nenhum log. Em caso de detecção, o programa simplesmente faz ExitProcess(0) sem reclamar.",
+     def:"Cobertura de código por emulação: mapeie quais branches executam. O silêncio não esconde o fluxo de quem instrumenta a execução."}
+  ],
+  dynamic: [
+    {id:"E5", ti:"Anti-debug só via PEB", cat:"anti-debug",
+     atk:"Não chama IsDebuggerPresent() (fácil de hookar). Lê BeingDebugged direto do PEB — sem API pra interceptar.",
+     def:"Patch do BeingDebugged na memória antes do check, ou hardware breakpoint. Plugins anti-anti-debug (ScyllaHide) automatizam isso."},
+    {id:"E6", ti:"Predicados opacos guardam tudo", cat:"anti-debug",
+     atk:"Cada checagem anti-debug fica atrás de um if sempre-verdadeiro (ex.: n*(n+1) é sempre par). Polui o CFG e esconde a lógica real.",
+     def:"Emulação revela que o branch 'falso' nunca executa. Ferramentas de deofuscação simplificam predicados opacos automaticamente."},
+    {id:"sv_t1", ti:"Timing via InterruptTime", cat:"anti-debug",
+     atk:"Mede o tempo (lendo KUSER_SHARED_DATA) antes e depois de um laço curto. Se o delta for grande demais, conclui que há um humano fazendo single-step e sai.",
+     def:"Não faça single-step nessa região; rode até um breakpoint depois do check. Ou neutralize as fontes de tempo na sandbox."},
+    {id:"sv_t3", ti:"Caça a processos de debugger", cat:"anti-debug",
+     atk:"Percorre a lista de módulos procurando ida64.exe, x64dbg.exe, windbg.exe, ollydbg.exe (de novo por hash FNV — confira na calculadora!).",
+     def:"Renomeie o executável do seu debugger, ou use um que o sample não conhece. Detecte o próprio loop de enumeração como assinatura."}
+  ],
+  trick: [
+    {id:"E10", ti:"Integridade do próprio .text", cat:"anti-tampering",
+     atk:"Hasheia 128 bytes do próprio código no início e re-hasheia antes de decodificar a URL. Se um byte mudou (INT3 de breakpoint de software), sai calado.",
+     def:"Use HARDWARE breakpoints (registradores DR) ou hooks que não alteram bytes (UC_HOOK_CODE do emulador). Nunca modifique o código que está sendo medido."},
+    {id:"E11", ti:"Gate de QPC anti-emulador", cat:"anti-emulação",
+     atk:"Captura QueryPerformanceCounter no início e checa se avançou. Emulador preguiçoso que devolve 0 (ou contador congelado) é detectado e o malware aborta.",
+     def:"A sandbox precisa de fontes de tempo realistas que avançam. Tempo 'congelado' é um tell clássico — implemente QPC fiel no emulador."},
+    {id:"E12", ti:"Decoder de URL em 2 fases (isca)", cat:"engano cognitivo",
+     atk:"Fase 1 decodifica para uma URL-isca (127.0.0.1:31337/beacon) que parece um C2. Só a fase 2 produz a URL real. Pune o analista que para cedo.",
+     def:"O IOC verdadeiro é o que chega na API (ShellExecuteW, arg em r8). Breakpoint na chamada, leia o argumento, e SEMPRE registre a proveniência. → Lab do Módulo 09."},
+    {id:"E8", ti:"URL XOR-PRNG na pilha", cat:"anti-estática",
+     atk:"A URL nunca existe em texto: é um blob XORado, decodificado byte a byte numa chave rolante (0x5A+(i&7)) direto na pilha em runtime.",
+     def:"Stack strings são clássicas — extractAdvanced detecta. Ou capture a string já montada na memória durante a emulação."}
+  ]
+};
+function renderEvasions(){
+  const groups = {static:"evgrid-static", dynamic:"evgrid-dynamic", trick:"evgrid-trick"};
+  for(const g in groups){
+    const host = document.getElementById(groups[g]);
+    EVASIONS[g].forEach((e)=>{
+      const card = document.createElement('div');
+      card.className='ev';
+      card.innerHTML = `<div class="id">${e.id}</div><div class="ti">${e.ti}</div><div class="cat">${e.cat}</div>`;
+      const detail = document.createElement('div');
+      detail.className='ev-detail';
+      detail.innerHTML = `<div class="attack-def" style="margin:0;border:none;border-radius:0">
+          <div class="atk"><div class="h">⚔ Atacante — ${e.id}</div><p style="margin:.2em 0;font-size:.92rem">${e.atk}</p></div>
+          <div class="def"><div class="h">🛡 Defensor</div><p style="margin:.2em 0;font-size:.92rem">${e.def}</p></div>
+        </div>`;
+      card.addEventListener('click',()=>{
+        const isOpen = detail.classList.contains('show');
+        host.querySelectorAll('.ev-detail.show').forEach(d=>d.classList.remove('show'));
+        host.querySelectorAll('.ev.open').forEach(c=>c.classList.remove('open'));
+        if(!isOpen){ detail.classList.add('show'); card.classList.add('open'); }
+      });
+      host.appendChild(card); host.appendChild(detail);
+    });
+  }
+}
+renderEvasions();
+
+/* ============ TABS ============ */
+document.querySelectorAll('.tabs').forEach(group=>{
+  group.querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const paneId = btn.getAttribute('data-pane');
+      group.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const gid = paneId.split('-')[0];
+      document.querySelectorAll('.tabpane').forEach(p=>{
+        if(p.id.startsWith(gid+'-')) p.classList.toggle('active', p.id===paneId);
+      });
+    });
+  });
+});
+
+/* ============ ENTROPIA (Shannon) ============ */
+function shannon(bytes){
+  if(!bytes.length) return 0;
+  const f=new Array(256).fill(0);
+  for(const b of bytes) f[b]++;
+  let H=0;
+  for(let i=0;i<256;i++){ if(f[i]){ const p=f[i]/bytes.length; H-=p*Math.log2(p); } }
+  return H;
+}
+function showEnt(bytes, label){
+  const H=shannon(bytes);
+  document.getElementById('entNeedle').style.left=(Math.min(H,8)/8*100)+'%';
+  document.getElementById('entRead').innerHTML=`H = <b style="color:#eaf2ff">${H.toFixed(3)}</b> bits/byte <span style="color:var(--muted);font-size:.8rem">(${label})</span>`;
+  let v, col;
+  if(H<4.5){ v="Baixa — texto/estrutura repetitiva. Previsível, legível."; col="var(--green)"; }
+  else if(H<6.5){ v="Média — perfil de código executável típico."; col="var(--cyan)"; }
+  else if(H<=7.2){ v="Alta — dados comprimidos ou misturados."; col="var(--amber)"; }
+  else { v="MUITO ALTA — provável CIFRADO ou PACKED. Bandeira vermelha pra investigar."; col="var(--red)"; }
+  document.getElementById('entVerdict').innerHTML=`<span style="color:${col}">▮</span> ${v}`;
+}
+function entFromText(){ const t=document.getElementById('entInput').value; showEnt(new TextEncoder().encode(t), t.length+' chars'); }
+function entRandom(){ const n=2048,b=new Uint8Array(n); for(let i=0;i<n;i++) b[i]=Math.floor(Math.random()*256);
+  document.getElementById('entInput').value='(2048 bytes pseudo-aleatórios gerados — simula uma seção packed)';
+  showEnt(b, n+' bytes aleatórios'); }
+function entPreset(k){
+  const ta=document.getElementById('entInput');
+  if(k==='rep') ta.value='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  else if(k==='txt') ta.value='O analista de malware corta o ruído ate chegar no comportamento observavel.';
+  else if(k==='code') ta.value='mov rax, gs:[60h]; xor rcx,rcx; imul rcx,r8; cmp rcx,0E14B18A7h; je found_$%&@!';
+  entFromText();
+}
+document.getElementById('entInput').addEventListener('input', entFromText);
+entFromText();
+
+/* ============ FNV-1a CALCULADORA (BigInt) ============ */
+const FNV_OFFSET=0xCBF29CE484222325n, FNV_PRIME=0x100000001B3n, MASK64=0xFFFFFFFFFFFFFFFFn;
+const KNOWN={
+  "e14b18a7acf9c443":"FNV(\"kernel32.dll\") — hash de módulo no PEB walk (visto no disassembly!)",
+  "03570c19e39bc836":"FNV(\"shell32.dll\") — módulo carregado por LoadLibraryA",
+  "69d265fe6b1c110f":"FNV(\"LoadLibraryA\") — export resolvido no kernel32",
+  "2f813e953282fb89":"FNV(\"ShellExecuteW\") — a API do comportamento final",
+  "944facb6f978a5f2":"FNV(\"x64dbg.exe\") — debugger procurado no sv_t3",
+  "7162bbca73306a1f":"FNV(\"ida64.exe\") — debugger procurado no sv_t3",
+  "bdcbc3dac913dfd6":"FNV(\"windbg.exe\") — debugger procurado no sv_t3",
+  "a16cd36dd11c8bf2":"FNV(\"ollydbg.exe\") — debugger procurado no sv_t3"
+};
+function hex64(b){ return '0x'+b.toString(16).toUpperCase().padStart(16,'0'); }
+function escHtml(c){ return c==='<'?'&lt;':c==='>'?'&gt;':c==='&'?'&amp;':c; }
+function runFnv(){
+  const str=document.getElementById('fnvInput').value;
+  const hashEl=document.getElementById('fnvHash'), matchEl=document.getElementById('fnvMatch'), stepsEl=document.getElementById('fnvSteps');
+  if(!str.length){ hashEl.textContent='—'; matchEl.innerHTML=''; stepsEl.innerHTML=''; return; }
+  const bytes=new TextEncoder().encode(str); let h=FNV_OFFSET; const steps=[];
+  for(const code of bytes){ h=(h^BigInt(code))&MASK64; h=(h*FNV_PRIME)&MASK64; steps.push({code,h}); }
+  hashEl.textContent=hex64(h);
+  const key=h.toString(16).padStart(16,'0');
+  matchEl.innerHTML = KNOWN[key]
+    ? `<span style="color:var(--green)">✓ BATEU!</span> <span style="color:#cfe0f7">${KNOWN[key]}</span>`
+    : `<span style="color:var(--muted)">Nenhuma correspondência na lista deste sample. (Muda 1 caractere e o hash muda inteiro — efeito avalanche.)</span>`;
+  let rows='<table><tbody>';
+  steps.forEach((s,i)=>{ const ch=(s.code>=32&&s.code<127)?String.fromCharCode(s.code):'·';
+    rows+=`<tr><td>${i}</td><td>'${escHtml(ch)}'</td><td>0x${s.code.toString(16).padStart(2,'0')}</td><td class="vh">${hex64(s.h)}</td></tr>`; });
+  rows+='</tbody></table>';
+  stepsEl.innerHTML='<div style="margin-bottom:6px">passo · char · byte · hash acumulado:</div>'+rows;
+}
+function setFnv(v){ document.getElementById('fnvInput').value=v; runFnv(); }
+document.getElementById('fnvInput').addEventListener('input', runFnv);
+runFnv();
+
+/* ============ DECODER v6/v7 ============ */
+const URLS={
+  v6:{enc:[0x32,0x2F,0x28,0x2D,0x2D,0x65,0x4F,0x4E,0x3D,0x32,0x28,0x35,0x2B,0x3D,0x4E,0x02,
+           0x35,0x36,0x73,0x1C,0x35,0x3E,0x13,0x09,0x3B,0x18,0x33,0x2F,0x2E,0x30,0x12,0x00,
+           0x2E,0x32,0x33,0x33,0x5E], mask:null},
+  v7:{enc:[0x32,0x2F,0x28,0x2D,0x64,0x70,0x4F,0x50,0x68,0x6C,0x72,0x6D,0x70,0x6F,0x4E,0x50,
+           0x60,0x68,0x6D,0x6E,0x6D,0x68,0x4F,0x03,0x3F,0x3A,0x3F,0x32,0x30,0x70,0x18,0x18,
+           0x20,0x75,0x38,0x3F,0x00],
+      mask:[0x00,0x00,0x00,0x00,0x49,0x15,0x00,0x1E,0x55,0x5E,0x5A,0x58,0x5B,0x52,0x00,0x52,
+            0x55,0x5E,0x1E,0x72,0x58,0x56,0x5C,0x0A,0x04,0x22,0x0C,0x1D,0x1E,0x40,0x0A,0x18,
+            0x0E,0x47,0x0B,0x0C,0x00]}
+};
+let VER='v6', dbuf=[], reached=0;
+function curStr(){ let s=''; for(let i=0;i<36;i++) s+=(dbuf[i]?String.fromCharCode(dbuf[i]):''); return s; }
+function escByteChar(b){ const c=(b>=32&&b<127)?String.fromCharCode(b):'·'; return c==='<'?'&lt;':c==='>'?'&gt;':c==='&'?'&amp;':c; }
+function drawBytes(state){
+  const row=document.getElementById('hexrow'); row.innerHTML='';
+  for(let i=0;i<36;i++){
+    const d=document.createElement('div');
+    d.className='byte'+(state==='decoy'?' decoy':(state==='real'?' real':''));
+    d.innerHTML=`<span class="hx">${(dbuf[i]||0).toString(16).padStart(2,'0')}</span><span class="ch">${escByteChar(dbuf[i]||0)}</span>`;
+    row.appendChild(d);
+  }
+}
+function setVer(v){
+  VER=v; reached=0; dbuf=URLS[v].enc.slice();
+  document.querySelectorAll('#verTabs button').forEach((b,i)=>b.classList.toggle('on',(v==='v6'&&i===0)||(v==='v7'&&i===1)));
+  const sb=document.getElementById('stagebtns');
+  sb.innerHTML = (v==='v6')
+    ? `<button class="s2" onclick="decRun(1)">▶ sv_url() — decodifica</button><button class="reset" onclick="decReset()">↺ Reset</button>`
+    : `<button class="s1" onclick="decRun(1)">▶ Fase 1: sv_url_partial()</button><button class="s2" onclick="decRun(2)">▶ Fase 2: sv_url_finalize()</button><button class="reset" onclick="decReset()">↺ Reset</button>`;
+  decReset();
+}
+function decRun(n){
+  const cfg=URLS[VER];
+  if(VER==='v6'){
+    dbuf=cfg.enc.map((b,i)=> i<36 ? (b^(0x5A+(i&7))) : 0); drawBytes('real');
+    document.getElementById('urlout').className='urlout real';
+    document.getElementById('urlout').textContent=curStr();
+    document.getElementById('verdict').innerHTML='<b style="color:var(--green)">✓ URL REAL — direto.</b> Na v6, a decodificação estática de <span class="mono">g_url_enc</span> já entrega a verdade. Quem fazia isso acertava... e foi por isso que a v7 transformou esse hábito numa armadilha.';
+    return;
+  }
+  if(n===1){
+    dbuf=cfg.enc.map((b,i)=> i<36 ? (b^(0x5A+(i&7))) : 0); reached=1; drawBytes('decoy');
+    document.getElementById('urlout').className='urlout decoy';
+    document.getElementById('urlout').textContent=curStr();
+    document.getElementById('verdict').innerHTML='<b style="color:var(--amber)">⚠ Esta é a URL-ISCA.</b> A decodificação estática ingênua de <span class="mono">g_url_enc</span> para AQUI. Parece um C2 (127.0.0.1:31337) — mas é falso. Agora rode a Fase 2.';
+  } else {
+    if(reached<1) decRun(1);
+    dbuf=dbuf.map((b,i)=> i<36 ? (b^cfg.mask[i]) : 0); reached=2; drawBytes('real');
+    document.getElementById('urlout').className='urlout real';
+    document.getElementById('urlout').textContent=curStr();
+    document.getElementById('verdict').innerHTML='<b style="color:var(--green)">✓ URL REAL.</b> A segunda função (<span class="mono">sv_url_finalize</span>) aplica a máscara XOR e transforma a isca na URL verdadeira — que é o que de fato vai para o <span class="mono">ShellExecuteW</span>. Lição: confie no que chega na API.';
+  }
+}
+function decReset(){
+  reached=0; dbuf=URLS[VER].enc.slice();
+  const row=document.getElementById('hexrow'); row.innerHTML='';
+  for(let i=0;i<36;i++){
+    const d=document.createElement('div'); d.className='byte';
+    d.innerHTML=`<span class="hx">${URLS[VER].enc[i].toString(16).padStart(2,'0')}</span><span class="ch">·</span>`;
+    row.appendChild(d);
+  }
+  document.getElementById('urlout').className='urlout';
+  document.getElementById('urlout').textContent='— bytes cifrados (g_url_enc). Decodifique para começar —';
+  document.getElementById('verdict').innerHTML='';
+}
+setVer('v6');
+
+/* ============ XOR PLAYGROUND ============ */
+function parseHex(s){
+  const m=s.replace(/0x/gi,'').match(/[0-9a-fA-F]{2}/g);
+  return m? m.map(x=>parseInt(x,16)) : [];
+}
+function printableRatio(bytes){
+  if(!bytes.length) return 0;
+  let p=0; for(const b of bytes){ if((b>=32&&b<127)||b===9||b===10||b===13) p++; }
+  return p/bytes.length;
+}
+function bytesToStr(bytes){ let s=''; for(const b of bytes) s+=(b>=32&&b<127)?String.fromCharCode(b):'.'; return s; }
+function xorDecode(){
+  const data=parseHex(document.getElementById('xorHex').value);
+  const key=parseHex(document.getElementById('xorKey').value);
+  const out=document.getElementById('xorOut');
+  document.getElementById('xorBrute').innerHTML='';
+  if(!data.length){ out.textContent='(cole alguns bytes em hex)'; return; }
+  if(!key.length){ out.textContent='(informe uma chave em hex, ex: 5A)'; return; }
+  const res=data.map((b,i)=> b ^ key[i%key.length]);
+  out.textContent=bytesToStr(res);
+}
+function xorBrute(){
+  const data=parseHex(document.getElementById('xorHex').value);
+  const host=document.getElementById('xorBrute');
+  document.getElementById('xorOut').textContent='(força-bruta: 256 chaves testadas — melhores candidatos abaixo)';
+  if(!data.length){ host.innerHTML='<div style="color:var(--muted)">cole alguns bytes em hex primeiro.</div>'; return; }
+  const cands=[];
+  for(let k=0;k<256;k++){
+    const res=data.map(b=>b^k);
+    const r=printableRatio(res);
+    if(r>=0.85) cands.push({k, r, s:bytesToStr(res)});
+  }
+  cands.sort((a,b)=>b.r-a.r);
+  if(!cands.length){ host.innerHTML='<div style="color:var(--muted)">Nenhuma chave de 1 byte produziu texto legível. Pode ser chave multi-byte ou rolante (como a URL: 0x5A+(i&7)).</div>'; return; }
+  host.innerHTML=cands.slice(0,8).map((c,i)=>
+    `<div class="row${i===0?' top':''}"><b>0x${c.k.toString(16).padStart(2,'0').toUpperCase()} (${Math.round(c.r*100)}%)</b><span>${escHtml(c.s)}</span></div>`).join('');
+}
+function xorExample(){
+  document.getElementById('xorHex').value='3B 31 3B 29 32 3B';
+  document.getElementById('xorKey').value='5A';
+  document.getElementById('xorBrute').innerHTML='';
+  document.getElementById('xorOut').textContent='— "decodificar" aplica a chave 0x5A; "força-bruta" descobre sozinho. (resultado: "akasha")';
+}
+xorExample();
+
+/* ============ QUIZ ============ */
+const QUIZ=[
+  {q:"Os dois primeiros bytes de um arquivo são <b>4D 5A</b>. O que isso indica?",
+   o:["Um executável PE do Windows (assinatura \"MZ\")","Um arquivo ZIP comprimido","Um script em Python","Um documento PDF"],
+   a:0, ex:"\"MZ\" (4D 5A) é a assinatura mágica de todo executável PE do Windows. É a primeira coisa que a triagem confirma."},
+  {q:"Em x64, de onde o malware lê o ponteiro do <b>PEB</b>?",
+   o:["Do registrador rax diretamente","De gs:[0x60]","Da pilha (rsp)","De uma chamada a GetPEB()"],
+   a:1, ex:"Em x64 o PEB fica em gs:[0x60] (em x86 é fs:[0x30]). Ver esse acesso já indica enumeração de módulos / anti-debug."},
+  {q:"No Windows x64, o <b>3º argumento</b> de uma função (ex.: a URL no ShellExecuteW) chega em qual registrador?",
+   o:["rax","rcx","r8","rsp"],
+   a:2, ex:"A convenção é rcx, rdx, r8, r9. O 3º arg vai em r8 — é exatamente onde você lê o IOC verdadeiro num breakpoint."},
+  {q:"Um laço que faz <b>XOR de um byte e multiplica por 0x100000001B3</b> é a assinatura de quê?",
+   o:["Criptografia AES","Hash FNV-1a (resolução de API por hash)","Um gerador de números aleatórios","Compressão LZ77"],
+   a:1, ex:"0x100000001B3 é o \"prime\" do FNV-1a. XOR-depois-multiplica num laço = FNV-1a, o coração da resolução de API por hash (E1)."},
+  {q:"Por que o malware resolve APIs <b>por hash</b> em vez de chamá-las pelo nome?",
+   o:["É mais rápido em runtime","Para que nenhum nome de API apareça em texto (IAT vazia, foge de strings)","Porque o Windows exige isso","Para economizar memória"],
+   a:1, ex:"Resolver por hash mantém a IAT vazia e some com os nomes do binário — derrota a análise estática ingênua (strings/imports)."},
+  {q:"Na <b>v7</b>, decodificar <span class='mono'>g_url_enc</span> estaticamente (1 passo) te dá o quê?",
+   o:["A URL real do C2","A URL-isca (decoy) 127.0.0.1:31337 — um IOC FALSO","Um erro de decodificação","O nome do autor"],
+   a:1, ex:"A v7 tem decoder de 2 fases: o 1º passo produz a ISCA. Só a 2ª função (finalize) revela a URL real. Não pare na fase 1!"},
+  {q:"Qual o IOC de rede <b>verdadeiro</b> que você deve reportar?",
+   o:["O que você decodificou do buffer intermediário","O que efetivamente chega na chamada ShellExecuteW (capturado na dinâmica)","O primeiro endereço IP que aparecer","Qualquer string que pareça uma URL"],
+   a:1, ex:"O IOC válido é o que vai pro syscall. Sempre registre a proveniência — \"capturado no breakpoint\", não \"decodificado de um buffer\"."},
+  {q:"Um arquivo tem <b>entropia ~7.9</b>. O que isso mais provavelmente sugere?",
+   o:["É definitivamente malware","Dados cifrados ou comprimidos (possível packing) — investigar","O arquivo está corrompido","É um arquivo de texto puro"],
+   a:1, ex:"Entropia perto de 8 = quase aleatório → cifrado/comprimido. É uma PISTA pra priorizar, não um veredito (instaladores legítimos também têm entropia alta)."},
+  {q:"O decompilador marca uma função como <b>\"Confidence 50% (Low)\"</b>. Qual a atitude correta?",
+   o:["Confiar e seguir em frente — decompilador não erra","Descer pro disassembly e validar na mão; tratar a saída como hipótese","Ignorar a função inteira","Rodar o decompilador de novo até subir a confiança"],
+   a:1, ex:"Confiança baixa é um pedido de socorro. Decompilação é aproximação — valide contra o disassembly. Uma ferramenta honesta sobre sua incerteza vale mais que uma caixa-preta."}
+];
+let answered=0, correct=0;
+function renderQuiz(){
+  const host=document.getElementById('quizHost');
+  QUIZ.forEach((item,qi)=>{
+    const q=document.createElement('div'); q.className='q';
+    let opts='';
+    item.o.forEach((opt,oi)=>{ opts+=`<button class="opt" data-q="${qi}" data-o="${oi}">${opt}</button>`; });
+    q.innerHTML=`<div class="qq"><span class="num">${String(qi+1).padStart(2,'0')}</span>${item.q}</div>${opts}<div class="explain" id="ex-${qi}"></div>`;
+    host.appendChild(q);
+  });
+  host.querySelectorAll('.opt').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const qi=+btn.dataset.q, oi=+btn.dataset.o, item=QUIZ[qi];
+      const card=btn.closest('.q');
+      if(card.dataset.done) return;
+      card.dataset.done='1'; answered++;
+      card.querySelectorAll('.opt').forEach((b,bi)=>{
+        b.classList.add('locked');
+        if(bi===item.a) b.classList.add('correct');
+        else b.classList.add('dim');
+      });
+      if(oi===item.a){ correct++; }
+      else { btn.classList.add('wrong'); btn.classList.remove('dim'); }
+      const ex=document.getElementById('ex-'+qi);
+      ex.innerHTML=(oi===item.a?'<b style="color:var(--green)">Correto. </b>':'<b style="color:var(--red)">A correta era a destacada. </b>')+item.ex;
+      ex.classList.add('show');
+      updateQuizScore();
+    });
+  });
+}
+function updateQuizScore(){
+  document.getElementById('quizScore').textContent=`${answered} / ${QUIZ.length} respondidas · ${correct} acertos`;
+  if(answered===QUIZ.length){
+    const box=document.getElementById('quizDone'); box.style.display='block';
+    let msg;
+    if(correct===QUIZ.length) msg=`Nota máxima — ${correct}/${QUIZ.length}! 🐉 Você internalizou o método. Próximo passo: pega um crackme de verdade e aplica tudo isso.`;
+    else if(correct>=7) msg=`${correct}/${QUIZ.length} — muito bom! Revisa os pontos que escaparam e parte pra um crackme real.`;
+    else if(correct>=5) msg=`${correct}/${QUIZ.length} — base sólida. Reler os Módulos 04, 05 e 09 vai te deixar afiado.`;
+    else msg=`${correct}/${QUIZ.length} — sem crise, é o começo. Reveja a aula com calma; o método entra com repetição.`;
+    document.getElementById('quizFinal').textContent=msg;
+  }
+}
+renderQuiz();
+
+/* ============ SCROLLSPY + PROGRESS + TOPLINK ============ */
+const sections=[...document.querySelectorAll('main section')];
+const navlinks=[...document.querySelectorAll('nav.side a')];
+const byHash=id=>navlinks.find(a=>a.getAttribute('href')==='#'+id);
+const spy=new IntersectionObserver((entries)=>{
+  entries.forEach(en=>{
+    if(en.isIntersecting){
+      navlinks.forEach(a=>a.classList.remove('active'));
+      const l=byHash(en.target.id); if(l) l.classList.add('active');
+    }
+  });
+},{rootMargin:'-20% 0px -70% 0px'});
+sections.forEach(s=>spy.observe(s));
+const prog=document.getElementById('progress'), toplink=document.getElementById('toplink');
+window.addEventListener('scroll',()=>{
+  const h=document.documentElement;
+  prog.style.width=((h.scrollTop)/(h.scrollHeight-h.clientHeight)*100)+'%';
+  toplink.classList.toggle('show', h.scrollTop>600);
+},{passive:true});
+</script>
+</body>
+</html>
